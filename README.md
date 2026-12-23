@@ -1,8 +1,10 @@
 # Reddit Sign-In Popup Blocker
 
-A lightweight Chrome and Firefox extension that keeps public Reddit pages readable when browsing logged out.
+Browse public Reddit posts and comments while signed out. The extension removes Reddit’s blocking sign-in popup and restores scrolling.
 
-It removes Reddit's blocking sign-in popup, restores page scrolling, and stays out of the way of normal Reddit features.
+## Install
+
+**[Chrome Web Store](https://chromewebstore.google.com/detail/reddit-sign-in-popup-bloc/kmklmilfkklkfomkkghabbfblcmmbfij)** · **[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/reddit-sign-in-popup-blocker/)**
 
 ## Why This Exists
 
