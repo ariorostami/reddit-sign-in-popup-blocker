@@ -98,15 +98,27 @@ https://developer.apple.com/documentation/safariservices/packaging-and-distribut
 
 1. App Store Connect > Apps > + > New App. Platforms: iOS and macOS. Use the values below.
 2. Users and Access > Xcode Cloud > Safari Web Extension Packager > Upload the ZIP.
-3. Install the build through TestFlight, enable it in Safari's extension settings, allow it on reddit.com, and test logged out on iPhone and Mac.
-4. Add screenshots taken from that build, complete the age rating, attach the build, and submit.
+3. Install the build through TestFlight and turn it on:
+   - iPhone/iPad: Settings > Apps > Safari > Extensions > Reddit Sign-In Popup Blocker > Allow Extension, then reddit.com > Allow.
+   - Mac: Safari > Settings > Extensions, tick it, then allow it on reddit.com.
+4. Signed out, open a public Reddit post on each device. The popup should not appear and the page should scroll.
+5. Add the screenshots, complete the age rating, attach the build, and submit.
 
-If the packager is missing or its export fails, use a Mac with Xcode:
+If the packager is missing or its export fails, use a Mac with Xcode. This also sets the version, category, and encryption answer:
 
 ```bash
-npm run build
-xcrun safari-web-extension-packager dist/safari
+safari/package.sh
 ```
+
+Then open the project in `build/`, choose your team under Signing & Capabilities for all four targets, and use Product > Archive > Distribute App once for iOS and once for macOS.
+
+Screenshots (PNG or JPEG, no transparency):
+
+- iPhone: at least one, straight from an iPhone with Dynamic Island. Best: a public, non-mature Reddit post scrolled partway while signed out; then the extension's Settings screen.
+- iPad: required, 2064 x 2752. The Settings screen captured by the Safari workflow is this size.
+- Mac: at least one at 1280 x 800, 1440 x 900, 2560 x 1600, or 2880 x 1800. Best: the same post in Safari.
+
+The Safari workflow (`.github/workflows/safari.yml`) builds the Mac and iPhone/iPad apps and tests the popup removal in Safari. It uses a local page with Reddit's popup markup, so step 4 is still needed.
 
 App record:
 
