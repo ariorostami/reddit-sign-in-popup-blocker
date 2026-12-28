@@ -26,7 +26,7 @@ jobs:
         run: safari/package.sh
       - name: App icon has no transparency
         run: |
-          sips -g hasAlpha "build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png" | tee alpha.txt
+          sips -g hasAlpha -g pixelWidth "build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png" | tee alpha.txt
           grep -q "hasAlpha: no" alpha.txt
       - name: Build Mac app
         run: xcodebuild -quiet -project "$PROJECT" -scheme "Popup Blocker for Reddit (macOS)" -configuration Release -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build
@@ -52,6 +52,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | jq -r --arg name "${{ matrix.device }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == $name)] | last | .udid')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID"
       - name: Package and build
         run: |
           safari/package.sh
@@ -63,18 +64,29 @@ jobs:
             -addext "subjectAltName=DNS:www.reddit.com" -addext "extendedKeyUsage=serverAuth" -addext "basicConstraints=critical,CA:TRUE"
           echo "127.0.0.1 www.reddit.com" | sudo tee -a /etc/hosts
           sudo node safari/test/fixture-server.js certs > server.log 2>&1 &
-          xcrun simctl bootstatus "$UDID"
           xcrun simctl keychain "$UDID" add-root-cert certs/cert.pem
           curl -fsS --cacert certs/cert.pem https://www.reddit.com/mobile | head -3
+          xcrun simctl openurl "$UDID" https://www.reddit.com/mobile
       - name: Turn the extension on and test it in Safari
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
           xcodegen generate -q --spec safari/test/project.yml
           xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
           xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
-      - name: Server log
+      - name: Server log and compiled icon
         if: always()
-        run: cat server.log
+        run: |
+          cat server.log
+          APP="dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
+          plutil -p "$APP/Info.plist"
+          xcrun assetutil --info "$APP/Assets.car" | grep -E '"(Name|Opaque|PixelWidth|AssetType)"'
+      - name: Screenshots in log
+        if: always()
+        run: |
+          for f in /tmp/safari-shots/*.png; do
+            sips -s format jpeg -s formatOptions 40 -Z 900 "$f" --out /tmp/s.jpg >/dev/null
+            echo "IMG $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

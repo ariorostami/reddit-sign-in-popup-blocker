@@ -32,9 +32,15 @@ final class ExtensionTests: XCTestCase {
     }
 
     func check(_ name: String, _ expected: String) {
-        XCUIDevice.shared.system.open(URL(string: "https://www.reddit.com/\(name)?\(UUID().uuidString)")!)
-        let status = safari.webViews.staticTexts["\(name) popup \(expected)"]
-        if !status.waitForExistence(timeout: 30) { fail("\(name): expected popup \(expected)", safari) }
+        safari.open(URL(string: "https://www.reddit.com/\(name)?\(UUID().uuidString)")!)
+        // First-run tips can cover the page, so read the whole tree instead of querying for the element.
+        let deadline = Date().addingTimeInterval(40)
+        while !safari.debugDescription.contains("label: '\(name) popup \(expected)'") {
+            if Date() > deadline { fail("\(name): expected popup \(expected)", safari); return }
+            sleep(1)
+        }
+        let close = safari.otherElements["TipView"].buttons["Close"]
+        if close.exists { close.tap() }
         shot("\(name)-\(expected.replacingOccurrences(of: " ", with: "-"))")
     }
 
