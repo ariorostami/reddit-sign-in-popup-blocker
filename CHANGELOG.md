@@ -3,6 +3,7 @@
 ## 1.3.2 - Unreleased
 
 - Hides the "Sign in with Google" box that appears in the corner of Reddit pages. In Chrome, the browser can draw this box itself, and extensions like this one cannot hide it.
+- iPhone and iPad: the app now shows how to turn the extension on and allow it on reddit.com, with a button that opens the right Settings page (iOS 26.2 and later).
 
 ## 1.3.1 - 2026-12-27
 
