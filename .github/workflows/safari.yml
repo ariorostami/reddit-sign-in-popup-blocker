@@ -77,8 +77,18 @@ jobs:
           xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
       - name: With the extension, the popup is removed
         run: |
-          safari/test/check.sh "$UDID" mobile "removed scroll free"
-          safari/test/check.sh "$UDID" desktop "removed scroll free"
+          # Safari can take a moment to start a newly allowed extension, so only the
+          # first page may be retried. Every load after that must pass.
+          for attempt in 1 2 3 4; do
+            safari/test/check.sh "$UDID" mobile "removed scroll free" && break
+            [ "$attempt" -lt 4 ] || exit 1
+            sleep 5
+          done
+          echo "extension active after $attempt load(s)"
+          for _ in 1 2 3 4; do
+            safari/test/check.sh "$UDID" mobile "removed scroll free"
+            safari/test/check.sh "$UDID" desktop "removed scroll free"
+          done
           safari/test/check.sh "$UDID" unrelated "present scroll locked"
       - name: Server log and compiled icon
         if: always()
