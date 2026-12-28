@@ -2,7 +2,8 @@
 rpl-dialog-sheet#desktop-dynamic-upsell,
 desktop-dynamic-upsell-modal,
 configured-xpromo-modal[data-xpromo-view-san="xpromo|view|blocking_xpromo_nsfw_blocking"],
-configured-xpromo-modal[data-xpromo-view-san="xpromo|view|page_fade_blocking"] {
+configured-xpromo-modal[data-xpromo-view-san="xpromo|view|page_fade_blocking"],
+configured-xpromo-modal[data-faceplate-tracking-context*='"nsfw_blocking'] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;

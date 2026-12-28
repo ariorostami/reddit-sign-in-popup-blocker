@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 - 2026-12-27
 
+- Removes more of the login modals and blurs that cover page content on desktop, and the scroll lock they leave behind.
 - Added a Safari build target for macOS, iPhone, and iPad (Safari 15.4+).
 
 ## 1.2.0 - 2026-12-02

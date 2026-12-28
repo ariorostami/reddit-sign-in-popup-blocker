@@ -56,7 +56,7 @@ Release packages are generated in `release/`.
 
 ## Notes
 
-This extension is intended only for otherwise publicly accessible Reddit pages. It does not access private content, change network requests, automate Reddit activity, or bypass account-only functionality.
+This extension is intended only for otherwise publicly accessible Reddit pages. It removes login modals and blurs covering page content that has already loaded, and removes scroll locks. It does not access private communities or accounts, change network requests, or automate Reddit activity.
 
 This project is not affiliated with, endorsed by, or sponsored by Reddit, Inc. Reddit is a trademark of its respective owner.
 
