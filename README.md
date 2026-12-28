@@ -56,7 +56,7 @@ Release packages are generated in `release/`.
 
 ## Notes
 
-This extension is intended only for otherwise publicly accessible Reddit pages. It does not access private content, change network requests, automate Reddit activity, or bypass account-only functionality.
+This extension is intended only for otherwise publicly accessible Reddit pages. It removes Reddit's sign-in prompts, including the "Mature Content" prompt that asks you to log in to confirm your age, only when the page content has already loaded. It does not access private communities or accounts, change network requests, or automate Reddit activity.
 
 This project is not affiliated with, endorsed by, or sponsored by Reddit, Inc. Reddit is a trademark of its respective owner.
 

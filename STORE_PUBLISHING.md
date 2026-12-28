@@ -14,7 +14,9 @@ Reddit Sign-In Popup Blocker removes Reddit's client-side blocking sign-in popup
 
 The extension runs only on `reddit.com` pages. It uses a small content script and CSS file to hide and remove the specific logged-out blocking sign-in popup, including known selectors such as `#desktop-dynamic-upsell-dialog` and `rpl-dialog-sheet#desktop-dynamic-upsell`.
 
-It does not bypass private communities, account-only features, authentication, bans, rate limits, or Reddit API access controls. It only changes the local presentation of public pages in the browser.
+It also removes the "Mature Content" prompt that asks signed-out visitors to log in to confirm their age, on pages whose content Reddit has already sent to the browser.
+
+It does not sign you in or give access to private communities, or account-only features, or get around bans, rate limits, or Reddit API access controls. It only changes the local presentation of public pages in the browser.
 
 The project is open source, contains no remote code, does not minify or obfuscate source files, and collects no user data.
 
@@ -22,7 +24,7 @@ This project is not affiliated with, endorsed by, or sponsored by Reddit, Inc. R
 
 ## Single-Purpose Statement
 
-Remove Reddit's logged-out blocking sign-in popup from otherwise accessible public Reddit pages and restore scrolling when the dialog locks the page.
+Remove Reddit's logged-out blocking sign-in popups, including the "Mature Content" login prompt, from otherwise accessible public Reddit pages and restore scrolling when the dialog locks the page.
 
 ## Privacy Answers
 
@@ -53,6 +55,8 @@ This extension consists of:
 - `src/blocker.js`: removes narrowly targeted upsell DOM nodes, removes `body.rpl-scroll-lock`, and observes future DOM inserts.
 - `src/content.js`: installs the content script once per page.
 
+It also removes the "Mature Content" prompt, which asks signed-out visitors to log in to confirm their age. This only affects pages whose content Reddit has already sent to the browser.
+
 The code does not modify network requests, does not read credentials, does not collect user data, and does not attempt to access private Reddit content.
 
 Submit:
@@ -71,6 +75,7 @@ reddit-sign-in-popup-blocker@ariorostami.github.io
 
 AMO reviewer summary:
 
+- Removes Reddit's signed-out login prompts, including the "Mature Content" prompt that asks for a login to confirm age
 - No remote code
 - No analytics
 - No network requests
@@ -136,6 +141,6 @@ App record:
 
 App Review notes:
 
-> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. On iPhone and iPad, please close Safari before doing this: if it is open during setup, iOS can return the reddit.com permission to "Ask", and the extension then does not run until it is set to "Allow" again. Then open a public Reddit post while signed out: the blocking sign-in popup is removed and scrolling works. On posts marked mature, it also removes the sign-in sheet and unblurs media that Reddit has already delivered to the page. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
+> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. On iPhone and iPad, please close Safari before doing this: if it is open during setup, iOS can return the reddit.com permission to "Ask", and the extension then does not run until it is set to "Allow" again. Then open a public Reddit post while signed out: the blocking sign-in popup is removed and scrolling works. On posts marked mature, it also removes Reddit's "Mature Content" prompt, which asks signed-out visitors to log in to confirm their age, and unblurs media that Reddit has already delivered to the page. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
 
 Answer the age rating questionnaire with the mature-media behavior in mind.

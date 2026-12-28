@@ -145,4 +145,59 @@ describe("Reddit logged-out upsell blocker", function suite() {
     expect(doc.querySelector("[reason='nsfw']").hasAttribute("blurred")).toBe(false);
     expect(doc.querySelector("[reason='spoiler']").hasAttribute("blurred")).toBe(true);
   });
+
+  // Desktop "Mature Content" wall as Reddit served it in December 2026. The dialog's id is
+  // random, so only the host's tracking context identifies it. Its blur is in the dialog's shadow root.
+  const WALL_ID = "configured-xpromo-0c427757_d9ed--9ca4b149-fa6c";
+  function wallHost(name) {
+    const context = JSON.stringify({ action_info: {}, experience: { name: name } }).replaceAll('"', "&quot;");
+    return `<configured-xpromo-modal data-faceplate-tracking-context="${context}">
+      <rpl-dialog dialog-id="${WALL_ID}" dialog-classname="configured-xpromo configured-xpromo-modal" overlay-blur="" blocking="" queued=""></rpl-dialog>
+    </configured-xpromo-modal>`;
+  }
+  const WALL_DIALOG = `<div id="${WALL_ID}" class="rpl-dialog configured-xpromo configured-xpromo-modal">
+    <rpl-modal-card><h3 slot="title">Mature Content</h3></rpl-modal-card></div>`;
+
+  it("removes the desktop mature content wall and restores scrolling", function test() {
+    const doc = setup(`<body class="rpl-scroll-lock"><shreddit-app><main>News post</main>
+      ${wallHost("nsfw_blocking_desktop")}${WALL_DIALOG}</shreddit-app></body>`);
+
+    expect(blocker.cleanup(doc).removed).toBe(2);
+    expect(doc.querySelector("configured-xpromo-modal, .rpl-dialog")).toBeNull();
+    expect(doc.body.classList.contains("rpl-scroll-lock")).toBe(false);
+    expect(doc.querySelector("main").textContent).toBe("News post");
+  });
+
+  it("removes a wall dialog that Reddit opens after its host is gone", async function test() {
+    const doc = setup("<body><shreddit-app></shreddit-app></body>");
+    const installed = blocker.install(dom.window);
+    const app = doc.querySelector("shreddit-app");
+    app.insertAdjacentHTML("beforeend", wallHost("nsfw_blocking_desktop"));
+    await waitForObserver();
+    doc.body.classList.add("rpl-scroll-lock");
+    app.insertAdjacentHTML("beforeend", WALL_DIALOG);
+    await waitForObserver();
+
+    expect(doc.querySelector("configured-xpromo-modal, .rpl-dialog")).toBeNull();
+    expect(doc.body.classList.contains("rpl-scroll-lock")).toBe(false);
+    installed.disconnect();
+  });
+
+  it("recognises the wall when its tracking context is set later", async function test() {
+    const doc = setup(`<body>${wallHost("")}${WALL_DIALOG}</body>`);
+    const installed = blocker.install(dom.window);
+    expect(doc.querySelector(".rpl-dialog")).not.toBeNull();
+    doc.querySelector("configured-xpromo-modal").setAttribute("data-faceplate-tracking-context", '{"experience":{"name":"nsfw_blocking_desktop"}}');
+    await waitForObserver();
+
+    expect(doc.querySelector("configured-xpromo-modal, .rpl-dialog")).toBeNull();
+    installed.disconnect();
+  });
+
+  it("keeps other promotional dialogs", function test() {
+    const doc = setup(`<body class="rpl-scroll-lock">${wallHost("some_other_promo")}${WALL_DIALOG}</body>`);
+
+    expect(blocker.cleanup(doc).removed).toBe(0);
+    expect(doc.querySelector(".rpl-dialog")).not.toBeNull();
+  });
 });

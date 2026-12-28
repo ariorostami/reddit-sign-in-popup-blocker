@@ -8,13 +8,15 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function createBlocker() {
   "use strict";
 
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.1";
   const BLOCKER_SELECTORS = [
     "#desktop-dynamic-upsell-dialog",
     "rpl-dialog-sheet#desktop-dynamic-upsell",
     "desktop-dynamic-upsell-modal",
     'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|blocking_xpromo_nsfw_blocking"]',
-    'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|page_fade_blocking"]'
+    'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|page_fade_blocking"]',
+    // The "Mature Content" login wall. Its dialog has a random id; only the tracking context names it.
+    'configured-xpromo-modal[data-faceplate-tracking-context*=\'"nsfw_blocking\']'
   ];
   const DEFERRED_BLOCKER_SELECTORS = ["name", "data-name", "id", "bundlename", "feature"].flatMap(function selectors(attribute) {
     return ["desktop_auth_blocking_upsell", "deferred-desktop_auth_blocking_upsell"].map(function selector(value) {
@@ -26,6 +28,13 @@
   const MEDIA_GATE_SELECTOR = "xpromo-nsfw-blocking-container";
   const GATE_STYLE_ID = "rlub-media-gate-style";
   const ROUTE_EVENTS = ["popstate", "pushstate", "replacestate", "locationchange", "pageshow"];
+
+  const removedDialogIds = new WeakMap(); // Document -> ids of dialogs whose host was removed.
+
+  function dialogIds(doc) {
+    if (!removedDialogIds.has(doc)) removedDialogIds.set(doc, new Set());
+    return removedDialogIds.get(doc);
+  }
 
   function queryAllWithin(rootNode, selector) {
     const matches = [];
@@ -47,7 +56,9 @@
     // Resolve only IDs owned by this blocker; other dialogs must remain intact.
     let removed = 0;
     queryAllWithin(element, "rpl-dialog[dialog-id], rpl-bottom-sheet[dialog-id]").forEach(function removePortal(dialog) {
-      const portal = doc.getElementById(dialog.getAttribute("dialog-id"));
+      const id = dialog.getAttribute("dialog-id");
+      const portal = doc.getElementById(id);
+      if (id) dialogIds(doc).add(id);
       if (portal && portal.classList.contains(dialog.localName) && !element.contains(portal)) {
         if (removeElement(portal)) removed += 1;
       }
@@ -127,6 +138,10 @@
       revealed += revealMedia(rootNode, documentRef);
       queryAllWithin(rootNode, QUERY_SELECTOR).forEach(function remove(element) {
         removed += removeBlocker(element, documentRef);
+      });
+      // Reddit can open a queued dialog after its host is already gone.
+      queryAllWithin(rootNode, ".rpl-dialog[id], .rpl-bottom-sheet[id]").forEach(function removeLate(dialog) {
+        if (dialogIds(documentRef).has(dialog.id) && removeElement(dialog)) removed += 1;
       });
     });
     return { removed: removed, revealed: revealed, scrollRestored: removed > 0 && restoreScroll(documentRef) };
@@ -220,7 +235,7 @@
     });
     observer.observe(documentRef, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ["class", "style", "id", "name", "data-name", "bundlename", "feature", "data-xpromo-view-san", "reason", "blurred", "embed-obscured", "slot", "mode"]
+      attributeFilter: ["class", "style", "id", "name", "data-name", "bundlename", "feature", "data-xpromo-view-san", "data-faceplate-tracking-context", "reason", "blurred", "embed-obscured", "slot", "mode"]
     });
     runCleanup();
     function routeChanged() { scheduleCleanup(); }
