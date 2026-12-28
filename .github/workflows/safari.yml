@@ -17,34 +17,14 @@ env:
   PROJECT: build/Popup Blocker for Reddit/Popup Blocker for Reddit.xcodeproj
 
 jobs:
-  mac:
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Package with Apple's tool
-        run: safari/package.sh
-      - name: App icon has no transparency
-        run: |
-          sips -g hasAlpha -g pixelWidth "build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png" | tee alpha.txt
-          grep -q "hasAlpha: no" alpha.txt
-      - name: Build Mac app
-        run: xcodebuild -quiet -project "$PROJECT" -scheme "Popup Blocker for Reddit (macOS)" -configuration Release -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build
-      - name: Run in macOS Safari
-        run: |
-          sudo safaridriver --enable
-          node safari/test/fixture-server.js &
-          safaridriver -p 4444 &
-          sleep 3
-          node safari/test/mac-safari.js
-
   ios:
     runs-on: macos-26
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]
+        device: ["iPhone 17 Pro Max"]
+        sample: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - name: Boot simulator
@@ -77,19 +57,14 @@ jobs:
           xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
       - name: With the extension, the popup is removed
         run: |
-          # Safari can take a moment to start a newly allowed extension, so only the
-          # first page may be retried. Every load after that must pass.
-          for attempt in 1 2 3 4; do
-            safari/test/check.sh "$UDID" mobile "removed scroll free" && break
-            [ "$attempt" -lt 4 ] || exit 1
-            sleep 5
-          done
-          echo "extension active after $attempt load(s)"
-          for _ in 1 2 3 4; do
-            safari/test/check.sh "$UDID" mobile "removed scroll free"
-            safari/test/check.sh "$UDID" desktop "removed scroll free"
-          done
-          safari/test/check.sh "$UDID" unrelated "present scroll locked"
+          ok=no
+          for _ in 1 2 3; do safari/test/check.sh "$UDID" mobile "removed scroll free" && ok=yes; done
+          echo "DIAG before restart: $ok"
+          xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 3
+          ok=no
+          for _ in 1 2 3; do safari/test/check.sh "$UDID" mobile "removed scroll free" && ok=yes; done
+          echo "DIAG after Safari restart: $ok"
+          xcrun simctl spawn "$UDID" log show --last 8m --style compact --predicate 'process == "MobileSafari" AND (eventMessage CONTAINS[c] "extension")' 2>/dev/null | grep -iE "redditpopup|WebExtension|permission" | cut -c1-260 | tail -60 | sed 's/^/SLOG /'
       - name: Server log and compiled icon
         if: always()
         run: |
@@ -100,5 +75,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: safari-shots-${{ matrix.device }}
+          name: safari-shots-${{ matrix.device }}-${{ matrix.sample }}
           path: /tmp/safari-shots

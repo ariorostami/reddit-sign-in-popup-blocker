@@ -10,5 +10,5 @@ for _ in $(seq 60); do
 done
 actual=$(grep "^RESULT $2 " server.log | tail -n +$((before + 1)) | tail -1)
 xcrun simctl io "$1" screenshot "/tmp/safari-shots/$2-${3// /-}.png" >/dev/null 2>&1
-echo "expected: $2 popup $3 | got: ${actual:-nothing}"
+echo "expected: $2 popup $3 | got: ${actual:-nothing} | extension loaded: $(grep "^LOADED" server.log | tail -1 | cut -d" " -f2)"
 [ "$actual" = "RESULT $2 popup $3" ]

@@ -55,5 +55,10 @@ final class ExtensionTests: XCTestCase {
         let back = settings.buttons.matching(identifier: "BackButton").firstMatch
         if !toggle.exists, back.exists { back.tap(); sleep(2) }
         shot("extension-allowed")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        let site = settings.cells["reddit.com"]
+        print("STATE allow extension:", toggle.value ?? "nil", "| site:", site.label)
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertEqual(site.label, "reddit.com, Allow")
     }
 }

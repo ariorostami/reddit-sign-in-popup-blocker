@@ -29,14 +29,22 @@ setTimeout(function () {
   const scroll = getComputedStyle(document.body).overflow === "hidden" ? "locked" : "free";
   const result = "${name} popup " + popup + " scroll " + scroll;
   document.getElementById("status").textContent = result;
-  fetch("/result?" + encodeURIComponent(result));
+  // The extension's stylesheet hides this element, so it shows whether Safari loaded the extension at all.
+  const probe = document.body.appendChild(document.createElement("desktop-dynamic-upsell-modal"));
+  const loaded = getComputedStyle(probe).display === "none" ? "yes" : "no";
+  probe.remove();
+  fetch("/result?" + encodeURIComponent(result) + "&" + loaded);
 }, 2500);
 </script></body></html>`;
 }
 
 function handler(request, response) {
   const name = request.url.split("/")[1].split("?")[0];
-  if (name === "result") console.log("RESULT", decodeURIComponent(request.url.split("?")[1]));
+  if (name === "result") {
+    const [result, loaded] = request.url.split("?")[1].split("&");
+    console.log("LOADED", loaded);
+    console.log("RESULT", decodeURIComponent(result));
+  }
   response.writeHead(cases[name] ? 200 : 404, { "content-type": "text/html", "cache-control": "no-store" });
   response.end(cases[name] ? page(name) : "not found");
 }
