@@ -99,8 +99,9 @@ https://developer.apple.com/documentation/safariservices/packaging-and-distribut
 1. App Store Connect > Apps > + > New App. Platforms: iOS and macOS. Use the values below.
 2. Users and Access > Xcode Cloud > Safari Web Extension Packager > Upload the ZIP.
 3. Install the build through TestFlight and turn it on:
-   - iPhone/iPad: Settings > Apps > Safari > Extensions > Reddit Sign-In Popup Blocker > Allow Extension, then reddit.com > Allow.
+   - iPhone/iPad: close Safari in the app switcher first. Then Settings > Apps > Safari > Extensions > Reddit Sign-In Popup Blocker > Allow Extension, then reddit.com > Allow.
    - Mac: Safari > Settings > Extensions, tick it, then allow it on reddit.com.
+   - If the popup still appears on iPhone or iPad, close Safari and check that Settings still says "Allow" for reddit.com. Safari can put it back to "Ask" if it was open during setup.
 4. Signed out, open a public Reddit post on each device. The popup should not appear and the page should scroll.
 5. Add the screenshots, complete the age rating, attach the build, and submit.
 
@@ -135,6 +136,6 @@ App record:
 
 App Review notes:
 
-> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. Then open a public Reddit post while signed out: the blocking sign-in popup is removed and scrolling works. On posts marked mature, it also removes the sign-in sheet and unblurs media that Reddit has already delivered to the page. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
+> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. On iPhone and iPad, please close Safari before doing this: if it is open during setup, iOS can return the reddit.com permission to "Ask", and the extension then does not run until it is set to "Allow" again. Then open a public Reddit post while signed out: the blocking sign-in popup is removed and scrolling works. On posts marked mature, it also removes the sign-in sheet and unblurs media that Reddit has already delivered to the page. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
 
 Answer the age rating questionnaire with the mature-media behavior in mind.

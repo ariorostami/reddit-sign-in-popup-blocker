@@ -45,10 +45,7 @@ final class ExtensionTests: XCTestCase {
         let toggle = settings.switches["Allow Extension"]
         if !toggle.waitForExistence(timeout: 5) { tap(extensionName, in: settings) }
         if !toggle.waitForExistence(timeout: 5) { fail("No Allow Extension switch", settings) }
-        print("STATE before:", toggle.value ?? "nil", "| site:", settings.cells["reddit.com"].exists ? settings.cells["reddit.com"].label : "none")
-        let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
-        if toggle.value as? String == "1" { control.tap(); sleep(2) } // Already on: switch it off and on again.
-        control.tap()
+        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
         sleep(2)
         shot("extension-on")
         tap("reddit.com", in: settings)
@@ -60,7 +57,6 @@ final class ExtensionTests: XCTestCase {
         shot("extension-allowed")
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         let site = settings.cells["reddit.com"]
-        print("STATE allow extension:", toggle.value ?? "nil", "| site:", site.label)
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertEqual(site.label, "reddit.com, Allow")
     }

@@ -34,14 +34,6 @@ setTimeout(function () {
   const loaded = getComputedStyle(probe).display === "none" ? "yes" : "no";
   probe.remove();
   fetch("/result?" + encodeURIComponent(result) + "&" + loaded);
-  if (popup === "present") { // Tell "slow to start" apart from "never ran".
-    const started = performance.now();
-    const timer = setInterval(function () {
-      if (document.querySelector(".popup, configured-xpromo-modal")) return;
-      clearInterval(timer);
-      fetch("/late?" + Math.round(2500 + performance.now() - started));
-    }, 100);
-  }
 }, 2500);
 </script></body></html>`;
 }
@@ -53,7 +45,6 @@ function handler(request, response) {
     console.log("LOADED", loaded);
     console.log("RESULT", decodeURIComponent(result));
   }
-  if (name === "late") console.log("LATE popup removed after ms", request.url.split("?")[1]);
   response.writeHead(cases[name] ? 200 : 404, { "content-type": "text/html", "cache-control": "no-store" });
   response.end(cases[name] ? page(name) : "not found");
 }

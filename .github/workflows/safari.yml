@@ -17,14 +17,34 @@ env:
   PROJECT: build/Popup Blocker for Reddit/Popup Blocker for Reddit.xcodeproj
 
 jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package with Apple's tool
+        run: safari/package.sh
+      - name: App icon has no transparency
+        run: |
+          sips -g hasAlpha -g pixelWidth "build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png" | tee alpha.txt
+          grep -q "hasAlpha: no" alpha.txt
+      - name: Build Mac app
+        run: xcodebuild -quiet -project "$PROJECT" -scheme "Popup Blocker for Reddit (macOS)" -configuration Release -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build
+      - name: Run in macOS Safari
+        run: |
+          sudo safaridriver --enable
+          node safari/test/fixture-server.js &
+          safaridriver -p 4444 &
+          sleep 3
+          node safari/test/mac-safari.js
+
   ios:
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 17 Pro Max"]
-        sample: [quit-1, quit-2, quit-3, keep-1, keep-2]
+        device: ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]
     steps:
       - uses: actions/checkout@v4
       - name: Boot simulator
@@ -53,26 +73,25 @@ jobs:
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
           xcodegen generate -q --spec safari/test/project.yml
-          xcodebuild build-for-testing -quiet -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
-      - name: Repeat the setup
+          xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
+          # If Safari is open during first-time setup it can put the reddit.com permission back to Ask.
+          xcrun simctl terminate "$UDID" com.apple.mobilesafari
+          xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
+      - name: With the extension, the popup is removed
         run: |
-          ID=com.ariorostami.redditpopupblocker
-          enable() { xcodebuild test-without-building -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "^STATE|error:|TEST .*(SUCC|FAIL)"; }
-          works() { local r=no; for _ in 1 2 3; do safari/test/check.sh "$UDID" mobile "removed scroll free" && r=yes; done; [ $r = yes ]; }
-          for n in 1 2 3 4 5; do
-            echo "CYCLE $n"
-            xcrun simctl uninstall "$UDID" $ID; sleep 2
-            safari/test/check.sh "$UDID" mobile "present scroll locked" || echo "DIAG $n baseline wrong"
-            xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
-            case "${{ matrix.sample }}" in quit*) xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 2;; esac
-            enable
-            if works; then echo "DIAG $n works"; else
-              echo "DIAG $n BROKEN"
-              xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 2
-              enable
-              if works; then echo "DIAG $n recovered by off/on with Safari closed"; else echo "DIAG $n NOT recovered"; fi
-            fi
+          # Safari can take a moment to start a newly allowed extension, so only the
+          # first page may be retried. Every load after that must pass.
+          for attempt in 1 2 3 4; do
+            safari/test/check.sh "$UDID" mobile "removed scroll free" && break
+            [ "$attempt" -lt 4 ] || exit 1
+            sleep 5
           done
+          echo "extension active after $attempt load(s)"
+          for _ in 1 2 3 4; do
+            safari/test/check.sh "$UDID" mobile "removed scroll free"
+            safari/test/check.sh "$UDID" desktop "removed scroll free"
+          done
+          safari/test/check.sh "$UDID" unrelated "present scroll locked"
       - name: Server log and compiled icon
         if: always()
         run: |
@@ -83,5 +102,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: safari-shots-${{ matrix.device }}-${{ matrix.sample }}
+          name: safari-shots-${{ matrix.device }}
           path: /tmp/safari-shots
