@@ -4,7 +4,9 @@ const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..");
 const iconDir = path.join(root, "assets", "icons");
-const sizes = [16, 32, 48, 64, 96, 128, 256, 512];
+const sizes = [16, 32, 48, 128];
+const safariIconDir = path.join(root, "assets", "safari-icons");
+const safariSizes = [48, 64, 96, 128, 256, 512, 1024];
 
 function crc32(buffer) {
   let crc = -1;
@@ -26,18 +28,18 @@ function chunk(type, data) {
   return Buffer.concat([length, typeBuffer, data, crc]);
 }
 
-function writePng(filePath, width, height, pixels) {
+function writePng(filePath, width, height, pixels, channels = 4) {
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8;
-  ihdr[9] = 6;
+  ihdr[9] = channels === 4 ? 6 : 2;
 
   const rows = [];
   for (let y = 0; y < height; y += 1) {
     rows.push(Buffer.from([0]));
-    rows.push(pixels.subarray(y * width * 4, (y + 1) * width * 4));
+    rows.push(pixels.subarray(y * width * channels, (y + 1) * width * channels));
   }
 
   fs.writeFileSync(
@@ -101,11 +103,15 @@ function drawLine(pixels, size, x1, y1, x2, y2, thickness, color) {
   }
 }
 
-function createIcon(size) {
+function createIcon(size, fullBleed = false) {
   const pixels = Buffer.alloc(size * size * 4);
   const scale = size / 128;
 
-  fillRoundedRect(pixels, size, 8 * scale, 8 * scale, 112 * scale, 112 * scale, 20 * scale, [24, 111, 126, 255]);
+  if (fullBleed) {
+    fillRect(pixels, size, 0, 0, size, size, [24, 111, 126, 255]);
+  } else {
+    fillRoundedRect(pixels, size, 8 * scale, 8 * scale, 112 * scale, 112 * scale, 20 * scale, [24, 111, 126, 255]);
+  }
   fillRoundedRect(pixels, size, 27 * scale, 35 * scale, 74 * scale, 54 * scale, 7 * scale, [245, 250, 252, 255]);
   fillRect(pixels, size, 37 * scale, 49 * scale, 54 * scale, 6 * scale, [105, 124, 135, 255]);
   fillRect(pixels, size, 37 * scale, 64 * scale, 39 * scale, 6 * scale, [105, 124, 135, 255]);
@@ -115,9 +121,35 @@ function createIcon(size) {
   return pixels;
 }
 
+// Apple rejects app icons with transparency and applies its own corner mask, so
+// these fill the square and have no alpha channel. Drawn at 4x and averaged.
+function createSafariIcon(size) {
+  const factor = 4;
+  const large = createIcon(size * factor, true);
+  const pixels = Buffer.alloc(size * size * 3);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        let sum = 0;
+        for (let dy = 0; dy < factor; dy += 1) {
+          for (let dx = 0; dx < factor; dx += 1) {
+            sum += large[((y * factor + dy) * size * factor + x * factor + dx) * 4 + channel];
+          }
+        }
+        pixels[(y * size + x) * 3 + channel] = Math.round(sum / (factor * factor));
+      }
+    }
+  }
+  return pixels;
+}
+
 fs.mkdirSync(iconDir, { recursive: true });
+fs.mkdirSync(safariIconDir, { recursive: true });
 for (const size of sizes) {
   writePng(path.join(iconDir, `icon-${size}.png`), size, size, createIcon(size));
+}
+for (const size of safariSizes) {
+  writePng(path.join(safariIconDir, `icon-${size}.png`), size, size, createSafariIcon(size), 3);
 }
 
 console.log("Generated extension icons.");

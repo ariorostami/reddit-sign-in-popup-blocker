@@ -5,7 +5,7 @@ on:
     paths:
       - "src/**"
       - "manifests/safari.json"
-      - "assets/icons/**"
+      - "assets/safari-icons/**"
       - "scripts/**"
       - "safari/**"
       - ".github/workflows/safari.yml"
@@ -13,27 +13,70 @@ on:
 permissions:
   contents: read
 
+env:
+  PROJECT: build/Popup Blocker for Reddit/Popup Blocker for Reddit.xcodeproj
+
 jobs:
-  safari:
+  mac:
     runs-on: macos-26
-    timeout-minutes: 40
-
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Build extension
-        run: node scripts/build.js
-
+      - uses: actions/checkout@v4
       - name: Package with Apple's tool
+        run: safari/package.sh
+      - name: App icon has no transparency
         run: |
-          xcodebuild -version
-          xcrun safari-web-extension-packager dist/safari \
-            --project-location build --app-name "Popup Blocker for Reddit" \
-            --bundle-identifier com.ariorostami.redditpopupblocker \
-            --swift --copy-resources --no-open --no-prompt --force
-          find build -type f | head -80
-          find build -name "*.xcodeproj" -exec xcodebuild -list -project {} \;
-          grep -hE "BUNDLE_IDENTIFIER|DEPLOYMENT_TARGET|MARKETING_VERSION|CATEGORY|DEVICE_FAMILY" -r build --include=project.pbxproj | sort | uniq -c
-          find build -name "*.appiconset" -exec sh -c 'cat "$1/Contents.json"; sips -g hasAlpha -g pixelWidth "$1"/*.png' _ {} \;
-          xcrun simctl list devices available
+          sips -g hasAlpha "build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png" | tee alpha.txt
+          grep -q "hasAlpha: no" alpha.txt
+      - name: Build Mac app
+        run: xcodebuild -quiet -project "$PROJECT" -scheme "Popup Blocker for Reddit (macOS)" -configuration Release -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build
+      - name: Run in macOS Safari
+        run: |
+          sudo safaridriver --enable
+          node safari/test/fixture-server.js &
+          safaridriver -p 4444 &
+          sleep 3
+          node safari/test/mac-safari.js
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg name "${{ matrix.device }}" '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == $name)] | last | .udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - name: Package and build
+        run: |
+          safari/package.sh
+          xcodebuild -quiet -project "$PROJECT" -scheme "Popup Blocker for Reddit (iOS)" -configuration Release -destination "id=$UDID" -derivedDataPath dd build
+      - name: Serve the fixture as www.reddit.com
+        run: |
+          mkdir -p certs /tmp/safari-shots
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout certs/key.pem -out certs/cert.pem -subj "/CN=www.reddit.com" \
+            -addext "subjectAltName=DNS:www.reddit.com" -addext "extendedKeyUsage=serverAuth" -addext "basicConstraints=critical,CA:TRUE"
+          echo "127.0.0.1 www.reddit.com" | sudo tee -a /etc/hosts
+          sudo node safari/test/fixture-server.js certs > server.log 2>&1 &
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl keychain "$UDID" add-root-cert certs/cert.pem
+          curl -fsS --cacert certs/cert.pem https://www.reddit.com/mobile | head -3
+      - name: Turn the extension on and test it in Safari
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
+          xcodegen generate -q --spec safari/test/project.yml
+          xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
+          xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
+      - name: Server log
+        if: always()
+        run: cat server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safari-shots-${{ matrix.device }}
+          path: /tmp/safari-shots

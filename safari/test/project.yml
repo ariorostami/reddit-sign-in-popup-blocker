@@ -1,0 +1,21 @@
+name: SafariTest
+options:
+  bundleIdPrefix: com.ariorostami.safaritest
+targets:
+  Host:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources: [Host]
+    settings: { GENERATE_INFOPLIST_FILE: YES, INFOPLIST_KEY_UILaunchScreen_Generation: YES }
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources: [UITests]
+    dependencies: [{ target: Host }]
+    settings: { GENERATE_INFOPLIST_FILE: YES }
+schemes:
+  UITests:
+    build: { targets: { UITests: all } }
+    test: { targets: [UITests] }

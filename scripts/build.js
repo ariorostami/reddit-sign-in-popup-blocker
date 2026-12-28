@@ -6,9 +6,9 @@ const root = path.resolve(__dirname, "..");
 const dist = path.join(root, "dist");
 const release = path.join(root, "release");
 const targets = [
-  { name: "chrome", manifest: "chrome.json" },
-  { name: "firefox", manifest: "firefox.json" },
-  { name: "safari", manifest: "safari.json" }
+  { name: "chrome", manifest: "chrome.json", icons: "icons" },
+  { name: "firefox", manifest: "firefox.json", icons: "icons" },
+  { name: "safari", manifest: "safari.json", icons: "safari-icons" }
 ];
 
 function copyRecursive(from, to) {
@@ -25,7 +25,7 @@ function buildTarget(target) {
   emptyDir(outDir);
 
   copyRecursive(path.join(root, "src"), path.join(outDir, "src"));
-  copyRecursive(path.join(root, "assets", "icons"), path.join(outDir, "assets", "icons"));
+  copyRecursive(path.join(root, "assets", target.icons), path.join(outDir, "assets", "icons"));
   fs.copyFileSync(path.join(root, "manifests", target.manifest), path.join(outDir, "manifest.json"));
 
   const zipPath = path.join(release, `reddit-sign-in-popup-blocker-${target.name}.zip`);

@@ -30,7 +30,7 @@ for (const manifestPath of manifests) {
   }
   if (name === "safari.json") {
     assert(manifest.browser_specific_settings.safari.strict_min_version === "15.4", `${name}: Manifest V3 needs Safari 15.4`);
-    assert(manifest.icons["512"], `${name}: missing 512px icon`);
+    assert(manifest.icons["1024"], `${name}: missing 1024px icon`);
   }
   assert(!manifest.permissions, `${name}: should not request extension API permissions`);
   assert(!manifest.host_permissions, `${name}: should not request separate host_permissions`);
@@ -45,7 +45,11 @@ for (const manifestPath of manifests) {
   assert(script.css.includes("src/content.css"), `${name}: missing anti-flash CSS`);
 
   for (const iconPath of Object.values(manifest.icons)) {
-    assert(fs.existsSync(path.join(root, iconPath)), `${name}: missing icon ${iconPath}`);
+    const source = name === "safari.json" ? iconPath.replace("/icons/", "/safari-icons/") : iconPath;
+    assert(fs.existsSync(path.join(root, source)), `${name}: missing icon ${source}`);
+    if (name === "safari.json") {
+      assert(fs.readFileSync(path.join(root, source))[25] === 2, `${name}: ${source} must not have an alpha channel`);
+    }
   }
 }
 
