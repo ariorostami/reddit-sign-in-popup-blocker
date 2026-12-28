@@ -118,7 +118,7 @@ Then open the project in `build/`, choose your team under Signing & Capabilities
 
 Screenshots (PNG or JPEG, no transparency):
 
-- iPhone: at least one, straight from an iPhone with Dynamic Island. Best: a public, non-mature Reddit post scrolled partway while signed out; then the extension's Settings screen.
+- iPhone: at least one, straight from an iPhone with Dynamic Island. Best: a public Reddit post scrolled partway while signed out; then the extension's Settings screen.
 - iPad: required, 2064 x 2752. The Settings screen captured by the Safari workflow is this size.
 - Mac: at least one at 1280 x 800, 1440 x 900, 2560 x 1600, or 2880 x 1800. Best: the same post in Safari.
 
@@ -141,4 +141,4 @@ App Review notes:
 
 > This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. On iPhone and iPad, please close Safari before doing this: if it is open during setup, iOS can return the reddit.com permission to "Ask", and the extension then does not run until it is set to "Allow" again. Then open a public Reddit post while signed out: the extension removes the login modals and blurs covering page content, and removes scroll locks. It only changes how content Reddit has already sent to the browser is displayed. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
 
-Answer the age rating questionnaire with the mature-media behavior in mind.
+Complete the age rating questionnaire.

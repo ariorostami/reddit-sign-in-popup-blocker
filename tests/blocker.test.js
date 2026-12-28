@@ -137,7 +137,7 @@ describe("Reddit logged-out upsell blocker", function suite() {
     expect(doc.body.classList.contains("rpl-scroll-lock")).toBe(true);
   });
 
-  it("reveals supplied nsfw media but leaves spoilers blurred", function test() {
+  it("reveals supplied media but leaves spoilers blurred", function test() {
     const doc = setup(`<body><shreddit-blurred-container reason="nsfw" blurred></shreddit-blurred-container>
       <shreddit-blurred-container reason="spoiler" blurred></shreddit-blurred-container></body>`);
 
@@ -146,7 +146,7 @@ describe("Reddit logged-out upsell blocker", function suite() {
     expect(doc.querySelector("[reason='spoiler']").hasAttribute("blurred")).toBe(true);
   });
 
-  // Desktop "Mature Content" wall as Reddit served it in December 2026. The dialog's id is
+  // Desktop login modal as Reddit served it in December 2026. The dialog's id is
   // random, so only the host's tracking context identifies it. Its blur is in the dialog's shadow root.
   const WALL_ID = "configured-xpromo-0c427757_d9ed--9ca4b149-fa6c";
   function wallHost(name) {
@@ -156,9 +156,9 @@ describe("Reddit logged-out upsell blocker", function suite() {
     </configured-xpromo-modal>`;
   }
   const WALL_DIALOG = `<div id="${WALL_ID}" class="rpl-dialog configured-xpromo configured-xpromo-modal">
-    <rpl-modal-card><h3 slot="title">Mature Content</h3></rpl-modal-card></div>`;
+    <rpl-modal-card><h3 slot="title">Log in</h3></rpl-modal-card></div>`;
 
-  it("removes the desktop mature content wall and restores scrolling", function test() {
+  it("removes the desktop login modal and restores scrolling", function test() {
     const doc = setup(`<body class="rpl-scroll-lock"><shreddit-app><main>News post</main>
       ${wallHost("nsfw_blocking_desktop")}${WALL_DIALOG}</shreddit-app></body>`);
 

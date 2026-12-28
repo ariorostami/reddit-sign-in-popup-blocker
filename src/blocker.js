@@ -15,7 +15,7 @@
     "desktop-dynamic-upsell-modal",
     'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|blocking_xpromo_nsfw_blocking"]',
     'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|page_fade_blocking"]',
-    // The "Mature Content" login wall. Its dialog has a random id; only the tracking context names it.
+    // Desktop login modal. Its dialog has a random id; only the tracking context names it.
     'configured-xpromo-modal[data-faceplate-tracking-context*=\'"nsfw_blocking\']'
   ];
   const DEFERRED_BLOCKER_SELECTORS = ["name", "data-name", "id", "bundlename", "feature"].flatMap(function selectors(attribute) {

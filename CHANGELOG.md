@@ -2,7 +2,7 @@
 
 ## 1.3.1 - 2026-12-27
 
-- Removes Reddit's "Mature Content" login wall on desktop, with its page blur and scroll lock.
+- Removes more of the login modals and blurs that cover page content on desktop, and the scroll lock they leave behind.
 - Added a Safari build target for macOS, iPhone, and iPad (Safari 15.4+).
 
 ## 1.2.0 - 2026-12-02
@@ -10,7 +10,7 @@
 - Synced the source with the version published on Firefox Add-ons.
 - Added Firefox for Android 142+ support.
 - Removes Reddit's mobile sign-in sheet and its backdrop, and restores scrolling.
-- Reveals mature media already supplied by Reddit; spoilers and unrelated dialogs are preserved.
+- Removes blurs covering content Reddit has already sent; spoilers and unrelated dialogs are preserved.
 
 ## 1.0.3 - 2026-08-20
 
