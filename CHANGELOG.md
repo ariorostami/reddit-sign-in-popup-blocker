@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added a Safari build target for macOS, iPhone, and iPad (Safari 15.4+).
+
+## 1.2.0 - 2026-12-02
+
+- Synced the source with the version published on Firefox Add-ons.
+- Added Firefox for Android 142+ support.
+- Removes Reddit's mobile sign-in sheet and its backdrop, and restores scrolling.
+- Reveals mature media already supplied by Reddit; spoilers and unrelated dialogs are preserved.
+
 ## 1.0.3 - 2026-08-20
 
 - Limited the Firefox submission target to desktop Firefox while Android behavior awaits device testing.

@@ -4,7 +4,7 @@ const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..");
 const iconDir = path.join(root, "assets", "icons");
-const sizes = [16, 32, 48, 128];
+const sizes = [16, 32, 48, 64, 96, 128, 256, 512];
 
 function crc32(buffer) {
   let crc = -1;

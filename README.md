@@ -17,7 +17,7 @@ Reddit sometimes interrupts logged-out browsing with a full-page sign-in prompt,
 - Uses minimal extension permissions.
 - Collects no user data.
 - Includes automated DOM tests.
-- Ships with reproducible Chrome and Firefox builds.
+- Ships with reproducible Chrome, Firefox, and Safari builds.
 
 ## Privacy
 

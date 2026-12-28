@@ -111,4 +111,37 @@ describe("Reddit logged-out upsell blocker", function suite() {
     expect(doc.body.classList.contains("rpl-scroll-lock")).toBe(false);
     installed.disconnect();
   });
+
+  it("removes the mobile sign-in sheet along with its detached portal", function test() {
+    const doc = setup(`<body class="rpl-scroll-lock"><main>Public post</main>
+      <configured-xpromo-modal data-xpromo-view-san="xpromo|view|page_fade_blocking">
+        <rpl-bottom-sheet dialog-id="sheet" open></rpl-bottom-sheet>
+      </configured-xpromo-modal>
+      <div id="sheet" class="rpl-bottom-sheet"></div></body>`);
+
+    const result = blocker.cleanup(doc);
+
+    expect(result.removed).toBe(2);
+    expect(doc.querySelector("configured-xpromo-modal, #sheet")).toBeNull();
+    expect(doc.body.classList.contains("rpl-scroll-lock")).toBe(false);
+  });
+
+  it("keeps the scroll lock while an unrelated dialog is open", function test() {
+    const doc = setup(`<body class="rpl-scroll-lock"><div id="desktop-dynamic-upsell-dialog"></div>
+      <div id="other" aria-modal="true">Dialog</div></body>`);
+
+    blocker.cleanup(doc);
+
+    expect(doc.querySelector("#other")).not.toBeNull();
+    expect(doc.body.classList.contains("rpl-scroll-lock")).toBe(true);
+  });
+
+  it("reveals supplied nsfw media but leaves spoilers blurred", function test() {
+    const doc = setup(`<body><shreddit-blurred-container reason="nsfw" blurred></shreddit-blurred-container>
+      <shreddit-blurred-container reason="spoiler" blurred></shreddit-blurred-container></body>`);
+
+    expect(blocker.cleanup(doc).revealed).toBe(1);
+    expect(doc.querySelector("[reason='nsfw']").hasAttribute("blurred")).toBe(false);
+    expect(doc.querySelector("[reason='spoiler']").hasAttribute("blurred")).toBe(true);
+  });
 });

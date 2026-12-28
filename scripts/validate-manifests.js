@@ -4,7 +4,8 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const manifests = [
   path.join(root, "manifests", "chrome.json"),
-  path.join(root, "manifests", "firefox.json")
+  path.join(root, "manifests", "firefox.json"),
+  path.join(root, "manifests", "safari.json")
 ];
 
 function assert(condition, message) {
@@ -18,14 +19,18 @@ for (const manifestPath of manifests) {
   const name = path.basename(manifestPath);
 
   assert(manifest.manifest_version === 3, `${name}: expected Manifest V3`);
-  assert(manifest.version === "1.0.3", `${name}: expected version 1.0.3`);
+  assert(manifest.version === "1.2.0", `${name}: expected version 1.2.0`);
 
   if (name === "firefox.json") {
     assert(
       manifest.browser_specific_settings.gecko.data_collection_permissions.required.includes("none"),
       `${name}: expected no-data-collection declaration`
     );
-    assert(!manifest.browser_specific_settings.gecko_android, `${name}: should not declare Android compatibility yet`);
+    assert(manifest.browser_specific_settings.gecko_android, `${name}: expected Android compatibility`);
+  }
+  if (name === "safari.json") {
+    assert(manifest.browser_specific_settings.safari.strict_min_version === "15.4", `${name}: Manifest V3 needs Safari 15.4`);
+    assert(manifest.icons["512"], `${name}: missing 512px icon`);
   }
   assert(!manifest.permissions, `${name}: should not request extension API permissions`);
   assert(!manifest.host_permissions, `${name}: should not request separate host_permissions`);

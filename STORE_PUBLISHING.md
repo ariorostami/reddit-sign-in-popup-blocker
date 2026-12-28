@@ -84,3 +84,45 @@ Submit:
 ```text
 release/reddit-sign-in-popup-blocker-firefox.zip
 ```
+
+## Safari / App Store
+
+Submit:
+
+```text
+release/reddit-sign-in-popup-blocker-safari.zip
+```
+
+Apple packages the ZIP into an app in the browser; no Mac is needed:
+https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect
+
+1. App Store Connect > Apps > + > New App. Platforms: iOS and macOS. Use the values below.
+2. Users and Access > Xcode Cloud > Safari Web Extension Packager > Upload the ZIP.
+3. Install the build through TestFlight, enable it in Safari's extension settings, allow it on reddit.com, and test logged out on iPhone and Mac.
+4. Add screenshots taken from that build, complete the age rating, attach the build, and submit.
+
+If the packager is missing or its export fails, use a Mac with Xcode:
+
+```bash
+npm run build
+xcrun safari-web-extension-packager dist/safari
+```
+
+App record:
+
+- Name: `Popup Blocker for Reddit` (App Store names are limited to 30 characters)
+- Subtitle: `Read posts while signed out`
+- Bundle ID: `com.ariorostami.redditpopupblocker`
+- SKU: `reddit-popup-blocker`
+- Category: Utilities
+- Price: Free
+- Privacy policy URL: https://github.com/ariorostami/reddit-sign-in-popup-blocker/blob/main/PRIVACY.md
+- Support URL: https://github.com/ariorostami/reddit-sign-in-popup-blocker/issues
+- App Privacy: Data Not Collected
+- Keywords: `safari,extension,sign in,login,popup,scroll,signed out,browse`
+
+App Review notes:
+
+> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. Then open a public Reddit post while signed out: the blocking sign-in popup is removed and scrolling works. On posts marked mature, it also removes the sign-in sheet and unblurs media that Reddit has already delivered to the page. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
+
+Answer the age rating questionnaire with the mature-media behavior in mind.

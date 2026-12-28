@@ -1,4 +1,4 @@
-/* global window, document, MutationObserver */
+/* global window, document */
 (function initRedditUpsellBlocker(root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
@@ -8,243 +8,234 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function createBlocker() {
   "use strict";
 
-  const VERSION = "1.0.3";
-  const SCROLL_LOCK_CLASS = "rpl-scroll-lock";
+  const VERSION = "1.2.0";
   const BLOCKER_SELECTORS = [
     "#desktop-dynamic-upsell-dialog",
     "rpl-dialog-sheet#desktop-dynamic-upsell",
-    "desktop-dynamic-upsell-modal"
+    "desktop-dynamic-upsell-modal",
+    'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|blocking_xpromo_nsfw_blocking"]',
+    'configured-xpromo-modal[data-xpromo-view-san="xpromo|view|page_fade_blocking"]'
   ];
-  const DEFERRED_BLOCKER_SELECTORS = [
-    "[name='desktop_auth_blocking_upsell']",
-    "[data-name='desktop_auth_blocking_upsell']",
-    "[id='desktop_auth_blocking_upsell']",
-    "[name='deferred-desktop_auth_blocking_upsell']",
-    "[data-name='deferred-desktop_auth_blocking_upsell']",
-    "[id='deferred-desktop_auth_blocking_upsell']",
-    "shreddit-async-loader[bundlename='desktop_auth_blocking_upsell']",
-    "shreddit-async-loader[bundlename='deferred-desktop_auth_blocking_upsell']",
-    "shreddit-async-loader[feature='desktop_auth_blocking_upsell']",
-    "shreddit-async-loader[feature='deferred-desktop_auth_blocking_upsell']"
-  ];
-  const QUERY_SELECTOR = BLOCKER_SELECTORS.concat(DEFERRED_BLOCKER_SELECTORS).join(",");
-  const ROUTE_EVENTS = ["popstate", "pushstate", "replacestate", "locationchange"];
-
-  function isElement(node) {
-    return node && node.nodeType === 1;
-  }
-
-  function matchesSelector(element, selector) {
-    return isElement(element) && element.matches(selector);
-  }
-
-  function matchesAny(element, selectors) {
-    return selectors.some(function eachSelector(selector) {
-      return matchesSelector(element, selector);
+  const DEFERRED_BLOCKER_SELECTORS = ["name", "data-name", "id", "bundlename", "feature"].flatMap(function selectors(attribute) {
+    return ["desktop_auth_blocking_upsell", "deferred-desktop_auth_blocking_upsell"].map(function selector(value) {
+      return '[' + attribute + '="' + value + '"]';
     });
-  }
+  });
+  const QUERY_SELECTOR = BLOCKER_SELECTORS.concat(DEFERRED_BLOCKER_SELECTORS).join(",");
+  const MEDIA_SELECTOR = 'shreddit-blurred-container[reason="nsfw"]';
+  const MEDIA_GATE_SELECTOR = "xpromo-nsfw-blocking-container";
+  const GATE_STYLE_ID = "rlub-media-gate-style";
+  const ROUTE_EVENTS = ["popstate", "pushstate", "replacestate", "locationchange", "pageshow"];
 
   function queryAllWithin(rootNode, selector) {
-    if (!rootNode) {
-      return [];
-    }
-
     const matches = [];
-    if (isElement(rootNode) && rootNode.matches(selector)) {
-      matches.push(rootNode);
-    }
-
-    if (rootNode.querySelectorAll) {
-      rootNode.querySelectorAll(selector).forEach(function addMatch(element) {
-        matches.push(element);
-      });
-    }
-
+    if (rootNode.nodeType === 1 && rootNode.matches(selector)) matches.push(rootNode);
+    if (rootNode.querySelectorAll) matches.push(...rootNode.querySelectorAll(selector));
     return matches;
   }
 
-  function looksLikeBlockingUpsell(element) {
-    if (!isElement(element)) {
-      return false;
-    }
-
-    if (matchesAny(element, BLOCKER_SELECTORS)) {
-      return true;
-    }
-
-    return false;
-  }
-
-  function looksLikeDeferredBlockingUpsell(element) {
-    if (!isElement(element) || !matchesAny(element, DEFERRED_BLOCKER_SELECTORS)) {
-      return false;
-    }
-
-    const marker = [
-      element.id,
-      element.getAttribute("name"),
-      element.getAttribute("data-name"),
-      element.getAttribute("bundlename"),
-      element.getAttribute("feature")
-    ]
-      .filter(Boolean)
-      .join(" ");
-
-    return /(?:deferred-)?desktop_auth_blocking_upsell/.test(marker);
-  }
-
   function removeElement(element) {
-    if (element && element.parentNode) {
-      element.parentNode.removeChild(element);
-      return true;
-    }
+    if (!element || !element.parentNode) return false;
+    // Closing native dialogs releases their top-layer backdrop and implicit inertness.
+    if (element.localName === "dialog" && typeof element.close === "function") element.close();
+    element.remove();
+    return true;
+  }
 
-    return false;
+  function removeBlocker(element, doc) {
+    // Desktop dialogs and mobile bottom sheets render outside the xpromo host.
+    // Resolve only IDs owned by this blocker; other dialogs must remain intact.
+    let removed = 0;
+    queryAllWithin(element, "rpl-dialog[dialog-id], rpl-bottom-sheet[dialog-id]").forEach(function removePortal(dialog) {
+      const portal = doc.getElementById(dialog.getAttribute("dialog-id"));
+      if (portal && portal.classList.contains(dialog.localName) && !element.contains(portal)) {
+        if (removeElement(portal)) removed += 1;
+      }
+      dialog.removeAttribute("open");
+    });
+    if (removeElement(element)) removed += 1;
+    return removed;
+  }
+
+  function hasOtherDialog(doc) {
+    return [...doc.querySelectorAll('dialog[open], [aria-modal="true"], .rpl-dialog, .rpl-bottom-sheet')].some(function visible(element) {
+      const style = doc.defaultView.getComputedStyle(element);
+      return !element.hidden && style.display !== "none" && style.visibility !== "hidden";
+    });
   }
 
   function restoreScroll(doc) {
-    const body = doc.body;
-    const html = doc.documentElement;
+    if (hasOtherDialog(doc)) return false;
     let changed = false;
-
-    if (body && body.classList.contains(SCROLL_LOCK_CLASS)) {
-      body.classList.remove(SCROLL_LOCK_CLASS);
-      changed = true;
-    }
-
-    [body, html].forEach(function restoreElement(element) {
-      if (!element || !element.style) {
-        return;
-      }
-
-      if (element.dataset && element.dataset.rlubOriginalOverflow !== undefined) {
-        element.style.overflow = element.dataset.rlubOriginalOverflow;
-        delete element.dataset.rlubOriginalOverflow;
+    [doc.body, doc.documentElement].forEach(function restore(element) {
+      if (!element) return;
+      if (element.classList.contains("rpl-scroll-lock")) {
+        element.classList.remove("rpl-scroll-lock");
         changed = true;
       }
-
-      if (element.dataset && element.dataset.rlubOriginalPosition !== undefined) {
-        element.style.position = element.dataset.rlubOriginalPosition;
-        delete element.dataset.rlubOriginalPosition;
+      if (element.style.overflow === "hidden") {
+        element.style.removeProperty("overflow");
+        changed = true;
+      }
+      if (element.style.position === "fixed") {
+        element.style.removeProperty("position");
         changed = true;
       }
     });
-
     return changed;
   }
 
-  function suppressScrollLockSideEffects(doc) {
-    const body = doc.body;
-    const html = doc.documentElement;
-
-    [body, html].forEach(function markElement(element) {
-      if (!element || !element.style || !element.dataset) {
-        return;
-      }
-
-      if (element.style.overflow === "hidden" && element.dataset.rlubOriginalOverflow === undefined) {
-        element.dataset.rlubOriginalOverflow = "";
-      }
-
-      if (element.style.position === "fixed" && element.dataset.rlubOriginalPosition === undefined) {
-        element.dataset.rlubOriginalPosition = "";
+  function revealMedia(rootNode, doc) {
+    let revealed = 0;
+    const containers = new Set(queryAllWithin(rootNode, MEDIA_SELECTOR));
+    if (rootNode.nodeType === 1) {
+      const ancestor = rootNode.closest(MEDIA_SELECTOR);
+      if (ancestor) containers.add(ancestor);
+    }
+    containers.forEach(function reveal(container) {
+      // Slot-mode previews can be server-blurred pixels. Reveal the real DOM
+      // supplied by Reddit instead of rewriting signed image/video URLs.
+      if (container.getAttribute("mode") === "slot" &&
+          ![...container.children].some(function hasMedia(child) {
+            return child.slot === "revealed" && child.childNodes.length > 0;
+          })) return;
+      let changed = false;
+      ["blurred", "embed-obscured"].forEach(function clear(attribute) {
+        if (container.hasAttribute(attribute)) {
+          container.removeAttribute(attribute);
+          changed = true;
+        }
+      });
+      if (changed) revealed += 1;
+      const gate = container.closest(MEDIA_GATE_SELECTOR);
+      if (gate && gate.shadowRoot && !gate.shadowRoot.getElementById(GATE_STYLE_ID)) {
+        const style = doc.createElement("style");
+        style.id = GATE_STYLE_ID;
+        style.textContent = ".prompt { display: none !important; }";
+        gate.shadowRoot.appendChild(style);
       }
     });
+    return revealed;
   }
 
   function cleanup(doc, roots) {
     const documentRef = doc || document;
-    const scanRoots = roots && roots.length ? roots : [documentRef];
     let removed = 0;
-
-    scanRoots.forEach(function scanRoot(rootNode) {
-      queryAllWithin(rootNode, QUERY_SELECTOR).forEach(function inspect(element) {
-        if (looksLikeBlockingUpsell(element) || looksLikeDeferredBlockingUpsell(element)) {
-          if (removeElement(element)) {
-            removed += 1;
-          }
-        }
+    let revealed = 0;
+    const scanRoots = roots && roots.length ? roots : [documentRef];
+    scanRoots.forEach(function scan(rootNode) {
+      revealed += revealMedia(rootNode, documentRef);
+      queryAllWithin(rootNode, QUERY_SELECTOR).forEach(function remove(element) {
+        removed += removeBlocker(element, documentRef);
       });
     });
-
-    if (removed > 0) {
-      suppressScrollLockSideEffects(documentRef);
-    }
-
-    const scrollRestored = restoreScroll(documentRef);
-    return { removed: removed, scrollRestored: scrollRestored };
+    return { removed: removed, revealed: revealed, scrollRestored: removed > 0 && restoreScroll(documentRef) };
   }
 
   function install(win) {
     const windowRef = win || window;
     const documentRef = windowRef.document;
-    let scheduled = false;
+    let frame = null;
+    let fullScan = false;
+    let disconnected = false;
+    let unlockUntil = 0;
+    const pendingRoots = new Set();
+    const pendingGates = new Set();
+    const observedShadows = new WeakSet();
+    let shadowTimer = null;
+
+    function watchGate(gate) {
+      if (!gate.isConnected) { pendingGates.delete(gate); return; }
+      if (gate.shadowRoot) {
+        pendingGates.delete(gate);
+        if (!observedShadows.has(gate.shadowRoot)) {
+          observedShadows.add(gate.shadowRoot);
+          observer.observe(gate.shadowRoot, { childList: true, subtree: true });
+        }
+      } else {
+        pendingGates.add(gate);
+      }
+    }
+
+    function discoverGates(roots) {
+      (roots || [documentRef]).forEach(function discover(root) {
+        queryAllWithin(root, MEDIA_GATE_SELECTOR).forEach(watchGate);
+        if (root.nodeType === 1) {
+          const gate = root.closest(MEDIA_GATE_SELECTOR);
+          if (gate) watchGate(gate);
+        }
+      });
+      // A custom element can attach its shadow root after its light DOM arrived;
+      // that action itself generates no document MutationObserver notification.
+      if (pendingGates.size && shadowTimer === null) {
+        shadowTimer = windowRef.setTimeout(function checkShadows() {
+          shadowTimer = null;
+          if (disconnected) return;
+          const gates = [...pendingGates];
+          gates.forEach(watchGate);
+          if (gates.length) scheduleCleanup(gates);
+        }, 250);
+      }
+    }
+
+    function runCleanup(roots) {
+      discoverGates(roots);
+      const result = cleanup(documentRef, roots);
+      if (result.removed) unlockUntil = Date.now() + 1000;
+      if (Date.now() < unlockUntil) restoreScroll(documentRef);
+      return result;
+    }
 
     function scheduleCleanup(roots) {
-      if (scheduled) {
-        return;
-      }
-
-      scheduled = true;
-      windowRef.requestAnimationFrame(function runScheduledCleanup() {
-        scheduled = false;
-        cleanup(documentRef, roots);
+      if (disconnected) return;
+      if (!roots) fullScan = true;
+      else roots.forEach(function add(root) { pendingRoots.add(root); });
+      if (frame !== null) return;
+      frame = windowRef.requestAnimationFrame(function runScheduledCleanup() {
+        frame = null;
+        const scanRoots = fullScan ? undefined : [...pendingRoots];
+        fullScan = false;
+        pendingRoots.clear();
+        runCleanup(scanRoots);
       });
     }
 
-    cleanup(documentRef);
-
     const observer = new windowRef.MutationObserver(function handleMutations(mutations) {
-      const addedRoots = [];
-      let shouldRestoreScroll = false;
-
-      mutations.forEach(function inspectMutation(mutation) {
-        if (mutation.type === "attributes" && mutation.target === documentRef.body) {
-          shouldRestoreScroll = mutation.attributeName === "class" || mutation.attributeName === "style";
-          return;
+      const roots = [];
+      mutations.forEach(function inspect(mutation) {
+        const root = mutation.target.getRootNode();
+        if (root.host && root.host.matches(MEDIA_GATE_SELECTOR)) roots.push(root.host);
+        if (mutation.type === "attributes") {
+          if (mutation.target.matches(QUERY_SELECTOR + "," + MEDIA_SELECTOR) || mutation.target.closest(MEDIA_SELECTOR) ||
+              (Date.now() < unlockUntil && [documentRef.body, documentRef.documentElement].includes(mutation.target))) {
+            roots.push(mutation.target);
+          }
+        } else {
+          mutation.addedNodes.forEach(function inspectNode(node) {
+            if (node.nodeType === 1) roots.push(node);
+          });
         }
-
-        mutation.addedNodes.forEach(function inspectAddedNode(node) {
-          if (!isElement(node)) {
-            return;
-          }
-
-          if (node.matches && node.matches(QUERY_SELECTOR)) {
-            addedRoots.push(node);
-            return;
-          }
-
-          if (node.querySelector && node.querySelector(QUERY_SELECTOR)) {
-            addedRoots.push(node);
-          }
-        });
       });
-
-      if (addedRoots.length || shouldRestoreScroll) {
-        scheduleCleanup(addedRoots.length ? addedRoots : undefined);
-      }
+      if (roots.length) scheduleCleanup(roots);
     });
-
-    const observeTarget = documentRef.documentElement || documentRef;
-    observer.observe(observeTarget, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["class", "style"]
+    observer.observe(documentRef, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ["class", "style", "id", "name", "data-name", "bundlename", "feature", "data-xpromo-view-san", "reason", "blurred", "embed-obscured", "slot", "mode"]
     });
-
-    ROUTE_EVENTS.forEach(function addRouteListener(eventName) {
-      windowRef.addEventListener(eventName, function routeChanged() {
-        scheduleCleanup();
-      });
-    });
+    runCleanup();
+    function routeChanged() { scheduleCleanup(); }
+    ROUTE_EVENTS.forEach(function listen(event) { windowRef.addEventListener(event, routeChanged); });
 
     return {
-      cleanup: function runCleanup() {
-        return cleanup(documentRef);
-      },
+      cleanup: function run() { return runCleanup(); },
       disconnect: function disconnect() {
+        disconnected = true;
         observer.disconnect();
+        if (frame !== null) windowRef.cancelAnimationFrame(frame);
+        pendingRoots.clear();
+        pendingGates.clear();
+        if (shadowTimer !== null) windowRef.clearTimeout(shadowTimer);
+        ROUTE_EVENTS.forEach(function unlisten(event) { windowRef.removeEventListener(event, routeChanged); });
       }
     };
   }

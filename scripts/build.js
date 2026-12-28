@@ -7,7 +7,8 @@ const dist = path.join(root, "dist");
 const release = path.join(root, "release");
 const targets = [
   { name: "chrome", manifest: "chrome.json" },
-  { name: "firefox", manifest: "firefox.json" }
+  { name: "firefox", manifest: "firefox.json" },
+  { name: "safari", manifest: "safari.json" }
 ];
 
 function copyRecursive(from, to) {
