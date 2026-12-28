@@ -26,7 +26,7 @@ async function call(method, url, body) {
       ["mobile", true, "mobile popup removed scroll free"],
       ["unrelated", true, "unrelated popup present scroll locked"]
     ]) {
-      await call("POST", `${session}/url`, { url: `http://localhost:8080/${name}` });
+      await call("POST", `${session}/url`, { url: `http://localhost:18437/${name}` });
       if (inject) await run(source);
       await new Promise((resolve) => setTimeout(resolve, 3500));
       const status = await run("return document.getElementById('status').textContent");

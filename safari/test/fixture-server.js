@@ -1,6 +1,6 @@
 // Local stand-in for reddit.com using the popup markup the extension targets.
 // HTTPS on 443 (mapped to www.reddit.com in /etc/hosts) for the simulator,
-// HTTP on 8080 for safaridriver. Real Reddit is never contacted.
+// HTTP on 18437 for safaridriver. Real Reddit is never contacted.
 const fs = require("node:fs");
 const http = require("node:http");
 const https = require("node:https");
@@ -49,7 +49,7 @@ function handler(request, response) {
   response.end(cases[name] ? page(name) : "not found");
 }
 
-http.createServer(handler).listen(8080);
+http.createServer(handler).listen(18437);
 if (process.argv[2]) {
   https.createServer({ key: fs.readFileSync(`${process.argv[2]}/key.pem`), cert: fs.readFileSync(`${process.argv[2]}/cert.pem`) }, handler).listen(443);
 }
