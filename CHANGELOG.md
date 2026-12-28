@@ -9,7 +9,7 @@
 - Synced the source with the version published on Firefox Add-ons.
 - Added Firefox for Android 142+ support.
 - Removes Reddit's mobile sign-in sheet and its backdrop, and restores scrolling.
-- Reveals mature media already supplied by Reddit; spoilers and unrelated dialogs are preserved.
+- Removes blurs covering content Reddit has already sent; spoilers and unrelated dialogs are preserved.
 
 ## 1.0.3 - 2026-08-20
 
