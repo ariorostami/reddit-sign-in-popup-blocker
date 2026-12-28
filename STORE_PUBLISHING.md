@@ -16,7 +16,7 @@ The extension runs only on `reddit.com` pages. It uses a small content script an
 
 It also removes the "Mature Content" prompt that asks signed-out visitors to log in to confirm their age, on pages whose content Reddit has already sent to the browser.
 
-It does not sign you in or give access to private communities, or account-only features, or get around bans, rate limits, or Reddit API access controls. It only changes the local presentation of public pages in the browser.
+It does not sign you in or give access to private communities or account-only features, or get around bans, rate limits, or Reddit API access controls. It only changes the local presentation of public pages in the browser.
 
 The project is open source, contains no remote code, does not minify or obfuscate source files, and collects no user data.
 
