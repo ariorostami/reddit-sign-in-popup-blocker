@@ -14,6 +14,8 @@ Reddit Sign-In Popup Blocker removes Reddit's client-side blocking sign-in popup
 
 The extension runs only on `reddit.com` pages. It uses a small content script and CSS file to hide and remove the specific logged-out blocking sign-in popup, including known selectors such as `#desktop-dynamic-upsell-dialog` and `rpl-dialog-sheet#desktop-dynamic-upsell`.
 
+It also works on posts Reddit labels as mature, such as news about conflicts, by removing the login prompt and blur over content Reddit has already sent to the page.
+
 It does not sign you in or give access to private communities or account-only features, or get around bans, rate limits, or Reddit API access controls. It only changes the local presentation of public pages in the browser.
 
 The project is open source, contains no remote code, does not minify or obfuscate source files, and collects no user data.
@@ -73,7 +75,7 @@ reddit-sign-in-popup-blocker@ariorostami.github.io
 
 AMO reviewer summary:
 
-- Removes Reddit's login modals and blurs covering page content, and scroll locks
+- Removes Reddit's login modals and blurs covering page content, and scroll locks. This includes any post Reddit labels as mature (NSFW), such as news about conflicts
 - No remote code
 - No analytics
 - No network requests
@@ -139,6 +141,6 @@ App record:
 
 App Review notes:
 
-> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. On iPhone and iPad, please close Safari before doing this: if it is open during setup, iOS can return the reddit.com permission to "Ask", and the extension then does not run until it is set to "Allow" again. Then open a public Reddit post while signed out: the extension removes the login modals and blurs covering page content, and removes scroll locks. It only changes how content Reddit has already sent to the browser is displayed. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
+> This is a Safari web extension. Enable it in Safari's extension settings and allow it on reddit.com. On iPhone and iPad, please close Safari before doing this: if it is open during setup, iOS can return the reddit.com permission to "Ask", and the extension then does not run until it is set to "Allow" again. Then open a public Reddit post while signed out: the extension removes the login modals and blurs covering page content, and removes scroll locks. This includes posts Reddit labels as mature (NSFW), so people can read things like news about conflicts (for example, r/UkraineConflict) without logging in. It applies to any post with that label: the extension removes the login prompt and the blur over media. The extension contains and supplies no content of its own; it only changes how content Reddit has already sent to the browser is displayed. It makes no network requests, collects no data, and does not access private communities or accounts. It is not affiliated with Reddit, Inc.
 
-Complete the age rating questionnaire.
+Complete the age rating questionnaire, taking into account that posts Reddit labels as mature are shown without the blur.
