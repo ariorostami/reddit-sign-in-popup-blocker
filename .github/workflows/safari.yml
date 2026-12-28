@@ -23,7 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Package with Apple's tool
-        run: safari/package.sh
+        run: |
+          safari/package.sh || { sleep 15; safari/package.sh; } # Apple's packager sometimes stops with "Error opening project: (null)".
       - name: App icon has no transparency
         run: |
           sips -g hasAlpha -g pixelWidth "build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png" | tee alpha.txt
@@ -54,9 +55,11 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
-      - name: Package and build
+      - name: Package with Apple's tool
         run: |
-          safari/package.sh
+          safari/package.sh || { sleep 15; safari/package.sh; } # Apple's packager sometimes stops with "Error opening project: (null)".
+      - name: Build iPhone and iPad app
+        run: |
           xcodebuild -quiet -project "$PROJECT" -scheme "Popup Blocker for Reddit (iOS)" -configuration Release -destination "id=$UDID" -derivedDataPath dd build
       - name: Serve the fixture as www.reddit.com
         run: |
