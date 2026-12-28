@@ -1,0 +1,39 @@
+name: Safari
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - "manifests/safari.json"
+      - "assets/icons/**"
+      - "scripts/**"
+      - "safari/**"
+      - ".github/workflows/safari.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build extension
+        run: node scripts/build.js
+
+      - name: Package with Apple's tool
+        run: |
+          xcodebuild -version
+          xcrun safari-web-extension-packager dist/safari \
+            --project-location build --app-name "Popup Blocker for Reddit" \
+            --bundle-identifier com.ariorostami.redditpopupblocker \
+            --swift --copy-resources --no-open --no-prompt --force
+          find build -type f | head -80
+          find build -name "*.xcodeproj" -exec xcodebuild -list -project {} \;
+          grep -hE "BUNDLE_IDENTIFIER|DEPLOYMENT_TARGET|MARKETING_VERSION|CATEGORY|DEVICE_FAMILY" -r build --include=project.pbxproj | sort | uniq -c
+          find build -name "*.appiconset" -exec sh -c 'cat "$1/Contents.json"; sips -g hasAlpha -g pixelWidth "$1"/*.png' _ {} \;
+          xcrun simctl list devices available
