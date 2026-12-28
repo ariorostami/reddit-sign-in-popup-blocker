@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 - Unreleased
+
+- Hides the "Sign in with Google" box that appears in the corner of Reddit pages. In Chrome, the browser can draw this box itself, and extensions like this one cannot hide it.
+
 ## 1.3.1 - 2026-12-27
 
 - Removes more of the login modals and blurs that cover page content on desktop, and the scroll lock they leave behind.
