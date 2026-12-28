@@ -8,7 +8,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : window, function createBlocker() {
   "use strict";
 
-  const VERSION = "1.3.1";
+  const VERSION = "1.3.2";
   const BLOCKER_SELECTORS = [
     "#desktop-dynamic-upsell-dialog",
     "rpl-dialog-sheet#desktop-dynamic-upsell",

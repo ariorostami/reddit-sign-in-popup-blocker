@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -199,5 +200,19 @@ describe("Reddit logged-out upsell blocker", function suite() {
 
     expect(blocker.cleanup(doc).removed).toBe(0);
     expect(doc.querySelector(".rpl-dialog")).not.toBeNull();
+  });
+
+  it("hides Google's sign-in box without touching the page or Google's login button", function test() {
+    const css = readFileSync(new URL("../src/content.css", import.meta.url), "utf8");
+    const doc = setup(`<head><style>${css}</style></head><body><main>Public post</main>
+      <div id="credential_picker_container" style="position: fixed; display: block"><iframe title="Sign in with Google Dialog"></iframe></div>
+      <iframe id="credential_picker_iframe" style="display: block"></iframe>
+      <div class="g_id_signin"><iframe title="Sign in with Google Button"></iframe></div></body>`);
+    const display = (selector) => dom.window.getComputedStyle(doc.querySelector(selector)).display;
+
+    expect(display("#credential_picker_container")).toBe("none");
+    expect(display("#credential_picker_iframe")).toBe("none");
+    expect(display(".g_id_signin")).not.toBe("none");
+    expect(display("main")).not.toBe("none");
   });
 });

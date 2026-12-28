@@ -9,3 +9,10 @@ configured-xpromo-modal[data-faceplate-tracking-context*='"nsfw_blocking'] {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Google's "Sign in with Google" corner box. Hidden rather than removed: Google's script
+   looks these ids up again. Buttons on Reddit's login page use other elements. */
+#credential_picker_container,
+#credential_picker_iframe {
+  display: none !important;
+}

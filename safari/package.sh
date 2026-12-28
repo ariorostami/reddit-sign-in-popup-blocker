@@ -12,6 +12,12 @@ xcrun safari-web-extension-packager dist/safari --project-location build \
 ICON="build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png"
 cp assets/safari-icons/icon-1024.png "$ICON"
 
+# The app's own screen: Apple's template plus a setup guide for iPhone and iPad.
+APP="build/Popup Blocker for Reddit/Shared (App)"
+cp safari/app/ViewController.swift "$APP/"
+cp safari/app/Script.js safari/app/Style.css "$APP/Resources/"
+cp safari/app/Main.html "$APP/Resources/Base.lproj/"
+
 XCODEPROJ="build/Popup Blocker for Reddit/Popup Blocker for Reddit.xcodeproj"
 # Match the extension version, and set the values App Store upload checks for.
 if [ -f "$XCODEPROJ/project.xcproj" ]; then # Xcode 27.3 writes this format; Xcode 26 writes project.pbxproj.

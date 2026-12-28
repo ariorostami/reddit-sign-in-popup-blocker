@@ -19,7 +19,7 @@ for (const manifestPath of manifests) {
   const name = path.basename(manifestPath);
 
   assert(manifest.manifest_version === 3, `${name}: expected Manifest V3`);
-  assert(manifest.version === "1.3.1", `${name}: expected version 1.3.1`);
+  assert(manifest.version === "1.3.2", `${name}: expected version 1.3.2`);
 
   if (name === "firefox.json") {
     assert(
