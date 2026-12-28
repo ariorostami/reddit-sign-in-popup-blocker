@@ -12,6 +12,7 @@ function setup(html) {
   dom.window.requestAnimationFrame = function requestAnimationFrame(callback) {
     return dom.window.setTimeout(callback, 0);
   };
+  dom.window.cancelAnimationFrame = dom.window.clearTimeout.bind(dom.window);
   return dom.window.document;
 }
 
