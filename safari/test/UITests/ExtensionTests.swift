@@ -22,6 +22,7 @@ final class ExtensionTests: XCTestCase {
         let element = app.descendants(matching: .any).matching(NSPredicate(
             format: "label BEGINSWITH %@ AND elementType IN %@", label,
             [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.staticText.rawValue])).firstMatch
+        sleep(2) // A tap during the push animation is lost.
         for _ in 0..<12 {
             if element.waitForExistence(timeout: 2), element.isHittable { element.tap(); return }
             app.swipeUp()
@@ -42,13 +43,17 @@ final class ExtensionTests: XCTestCase {
         shot("extensions")
         tap(extensionName, in: settings)
         let toggle = settings.switches["Allow Extension"]
+        if !toggle.waitForExistence(timeout: 5) { tap(extensionName, in: settings) }
         if !toggle.waitForExistence(timeout: 5) { fail("No Allow Extension switch", settings) }
         toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
         sleep(2)
         shot("extension-on")
-        print("TREE", settings.debugDescription)
-        tap("www.reddit.com", in: settings)
+        tap("reddit.com", in: settings)
         tap("Allow", in: settings)
+        sleep(1)
+        // iPhone pushes a separate screen for the choice; go back to the summary.
+        let back = settings.buttons.matching(identifier: "BackButton").firstMatch
+        if !toggle.exists, back.exists { back.tap(); sleep(2) }
         shot("extension-allowed")
     }
 }
