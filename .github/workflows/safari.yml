@@ -19,12 +19,12 @@ env:
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
         device: ["iPhone 17 Pro Max"]
-        sample: [1, 2, 3, 4, 5]
+        sample: [quit-1, quit-2, quit-3, keep-1, keep-2]
     steps:
       - uses: actions/checkout@v4
       - name: Boot simulator
@@ -53,18 +53,26 @@ jobs:
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
           xcodegen generate -q --spec safari/test/project.yml
-          xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
-          xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
-      - name: With the extension, the popup is removed
+          xcodebuild build-for-testing -quiet -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
+      - name: Repeat the setup
         run: |
-          ok=no
-          for _ in 1 2 3; do safari/test/check.sh "$UDID" mobile "removed scroll free" && ok=yes; done
-          echo "DIAG before restart: $ok"
-          xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 3
-          ok=no
-          for _ in 1 2 3; do safari/test/check.sh "$UDID" mobile "removed scroll free" && ok=yes; done
-          echo "DIAG after Safari restart: $ok"
-          xcrun simctl spawn "$UDID" log show --last 8m --style compact --predicate 'process == "MobileSafari" AND (eventMessage CONTAINS[c] "extension")' 2>/dev/null | grep -iE "redditpopup|WebExtension|permission" | cut -c1-260 | tail -60 | sed 's/^/SLOG /'
+          ID=com.ariorostami.redditpopupblocker
+          enable() { xcodebuild test-without-building -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "^STATE|error:|TEST .*(SUCC|FAIL)"; }
+          works() { local r=no; for _ in 1 2 3; do safari/test/check.sh "$UDID" mobile "removed scroll free" && r=yes; done; [ $r = yes ]; }
+          for n in 1 2 3 4 5; do
+            echo "CYCLE $n"
+            xcrun simctl uninstall "$UDID" $ID; sleep 2
+            safari/test/check.sh "$UDID" mobile "present scroll locked" || echo "DIAG $n baseline wrong"
+            xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
+            case "${{ matrix.sample }}" in quit*) xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 2;; esac
+            enable
+            if works; then echo "DIAG $n works"; else
+              echo "DIAG $n BROKEN"
+              xcrun simctl terminate "$UDID" com.apple.mobilesafari; sleep 2
+              enable
+              if works; then echo "DIAG $n recovered by off/on with Safari closed"; else echo "DIAG $n NOT recovered"; fi
+            fi
+          done
       - name: Server log and compiled icon
         if: always()
         run: |

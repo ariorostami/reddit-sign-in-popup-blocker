@@ -45,7 +45,10 @@ final class ExtensionTests: XCTestCase {
         let toggle = settings.switches["Allow Extension"]
         if !toggle.waitForExistence(timeout: 5) { tap(extensionName, in: settings) }
         if !toggle.waitForExistence(timeout: 5) { fail("No Allow Extension switch", settings) }
-        toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+        print("STATE before:", toggle.value ?? "nil", "| site:", settings.cells["reddit.com"].exists ? settings.cells["reddit.com"].label : "none")
+        let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
+        if toggle.value as? String == "1" { control.tap(); sleep(2) } // Already on: switch it off and on again.
+        control.tap()
         sleep(2)
         shot("extension-on")
         tap("reddit.com", in: settings)
