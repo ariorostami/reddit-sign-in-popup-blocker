@@ -66,13 +66,19 @@ jobs:
           sudo node safari/test/fixture-server.js certs > server.log 2>&1 &
           xcrun simctl keychain "$UDID" add-root-cert certs/cert.pem
           curl -fsS --cacert certs/cert.pem https://www.reddit.com/mobile | head -3
-          xcrun simctl openurl "$UDID" https://www.reddit.com/mobile
-      - name: Turn the extension on and test it in Safari
+      - name: Without the extension, the popup appears
+        run: safari/test/check.sh "$UDID" mobile "present scroll locked"
+      - name: Turn the extension on in Settings
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
           xcodegen generate -q --spec safari/test/project.yml
           xcrun simctl install "$UDID" "dd/Build/Products/Release-iphonesimulator/Popup Blocker for Reddit.app"
           xcodebuild test -project safari/test/SafariTest.xcodeproj -scheme UITests -destination "id=$UDID" -derivedDataPath ddt CODE_SIGNING_ALLOWED=NO
+      - name: With the extension, the popup is removed
+        run: |
+          safari/test/check.sh "$UDID" mobile "removed scroll free"
+          safari/test/check.sh "$UDID" desktop "removed scroll free"
+          safari/test/check.sh "$UDID" unrelated "present scroll locked"
       - name: Server log and compiled icon
         if: always()
         run: |
@@ -83,6 +89,7 @@ jobs:
       - name: Screenshots in log
         if: always()
         run: |
+          shopt -s nullglob
           for f in /tmp/safari-shots/*.png; do
             sips -s format jpeg -s formatOptions 40 -Z 900 "$f" --out /tmp/s.jpg >/dev/null
             echo "IMG $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"

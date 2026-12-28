@@ -27,14 +27,16 @@ setTimeout(function () { // Reddit inserts the popup after load.
 setTimeout(function () {
   const popup = document.querySelector(".popup, configured-xpromo-modal") ? "present" : "removed";
   const scroll = getComputedStyle(document.body).overflow === "hidden" ? "locked" : "free";
-  document.getElementById("status").textContent = "${name} popup " + popup + " scroll " + scroll;
+  const result = "${name} popup " + popup + " scroll " + scroll;
+  document.getElementById("status").textContent = result;
+  fetch("/result?" + encodeURIComponent(result));
 }, 2500);
 </script></body></html>`;
 }
 
 function handler(request, response) {
   const name = request.url.split("/")[1].split("?")[0];
-  console.log(request.headers.host, request.url);
+  if (name === "result") console.log("RESULT", decodeURIComponent(request.url.split("?")[1]));
   response.writeHead(cases[name] ? 200 : 404, { "content-type": "text/html", "cache-control": "no-store" });
   response.end(cases[name] ? page(name) : "not found");
 }

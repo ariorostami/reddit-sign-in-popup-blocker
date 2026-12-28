@@ -10,8 +10,7 @@ xcrun safari-web-extension-packager dist/safari --project-location build \
 
 # The packager adds an alpha channel to every icon; App Store Connect rejects it on the iOS one.
 ICON="build/Popup Blocker for Reddit/Shared (App)/Assets.xcassets/AppIcon.appiconset/universal-icon-1024@1x.png"
-sips -s format bmp "$ICON" --out build/icon.bmp >/dev/null
-sips -s format png build/icon.bmp --out "$ICON" >/dev/null
+cp assets/safari-icons/icon-1024.png "$ICON"
 
 PROJECT="build/Popup Blocker for Reddit/Popup Blocker for Reddit.xcodeproj/project.pbxproj"
 # Match the extension version, and set the values App Store upload checks for.
