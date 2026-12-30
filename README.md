@@ -6,6 +6,8 @@ Browse public Reddit posts and comments while signed out. The extension removes 
 
 **[Chrome Web Store](https://chromewebstore.google.com/detail/reddit-sign-in-popup-bloc/kmklmilfkklkfomkkghabbfblcmmbfij)** · **[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/reddit-sign-in-popup-blocker/)** · **[App Store (iPhone and iPad)](https://apps.apple.com/us/app/popup-blocker-for-reddit/id6852969486)**
 
+Prefer a userscript? Install it from **[Greasy Fork](https://greasyfork.org/en/scripts/608595-reddit-sign-in-popup-blocker)** with a manager such as Tampermonkey. Use either the extension or the script, not both.
+
 ## Why This Exists
 
 Reddit sometimes interrupts logged-out browsing with a full-page sign-in prompt, even on public content. This extension solves that small but annoying problem for people who just want to read public pages without creating an account.
