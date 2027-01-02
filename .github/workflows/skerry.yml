@@ -77,7 +77,7 @@ jobs:
           set -o pipefail
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           xcodebuild test-without-building -project Skerry.xcodeproj -scheme Skerry -destination "id=$UDID" -derivedDataPath dd -resultBundlePath out.xcresult 2>&1 \
-            | tee test.log | grep -E "✔|✘|passed|failed|error:|Issue" | head -200
+            | tee test.log | grep -E "✔|✘|passed|failed|error:|Issue|AUDIT" | head -400
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true

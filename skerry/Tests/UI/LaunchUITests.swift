@@ -24,6 +24,30 @@ final class LaunchUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Apple's own check for contrast, text that is cut off or does not grow, small targets and missing labels.
+    /// Findings go to the log as "AUDIT" lines; they do not fail the test, because the system's own bars cause some of them.
+    private func audit(_ name: String, _ app: XCUIApplication) {
+        do {
+            try app.performAccessibilityAudit { issue in
+                let element = issue.element
+                print("AUDIT \(name): \(issue.compactDescription) | \(element?.identifier ?? "") | \(element?.label.prefix(60) ?? "") | \(element?.frame ?? .zero)")
+                return true
+            }
+        } catch { print("AUDIT \(name) did not run: \(error)") }
+    }
+
+    /// The picture of a player must be inside the window, and for YouTube at least 200 x 200 points with no control over it.
+    private func checkSurface(_ app: XCUIApplication, controls: [String]) {
+        let surface = element("playerSurface", in: app)
+        XCTAssertTrue(surface.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(surface.frame), "\(surface.frame)")
+        XCTAssertGreaterThanOrEqual(surface.frame.width, 200)
+        XCTAssertGreaterThanOrEqual(surface.frame.height, 200)
+        for control in controls {
+            XCTAssertFalse(element(control, in: app).frame.insetBy(dx: 1, dy: 1).intersects(surface.frame), control)
+        }
+    }
+
     private func settle() { Thread.sleep(forTimeInterval: 1.5) }
 
     func testTabs() {
@@ -38,6 +62,7 @@ final class LaunchUITests: XCTestCase {
             XCTAssertTrue(element("screen.\(tab.lowercased())", in: app).waitForExistence(timeout: 10), tab)
             settle()
             picture("tab-\(tab.lowercased())")
+            audit("tab-\(tab.lowercased())", app)
         }
     }
 
@@ -49,11 +74,19 @@ final class LaunchUITests: XCTestCase {
         // The clip really plays when the clock leaves zero.
         let moved = NSPredicate { _, _ in !time.label.hasPrefix("0:00 ") }
         wait(for: [XCTNSPredicateExpectation(predicate: moved, object: nil)], timeout: 30)
+        checkSurface(app, controls: [])
         picture("player-native")
+        audit("player-native", app)
         element("player.minimize", in: app).tap()
         XCTAssertTrue(element("miniPlayer", in: app).waitForExistence(timeout: 10))
         settle()
         picture("player-mini")
+        let bar = element("miniPlayer", in: app).frame, window = app.windows.firstMatch.frame
+        XCTAssertTrue(window.contains(bar), "\(bar)")
+        // The bar must not lie under the tab bar, which an iPhone has at the bottom.
+        let tab = app.tabBars.firstMatch
+        if tab.exists, tab.frame.minY > window.midY { XCTAssertLessThanOrEqual(bar.maxY, tab.frame.minY + 1) }
+        audit("player-mini", app)
         element("miniPlayer.close", in: app).tap()
         XCTAssertTrue(element("miniPlayer", in: app).waitForNonExistence(timeout: 10))
     }
@@ -63,6 +96,7 @@ final class LaunchUITests: XCTestCase {
         XCTAssertTrue(element("screen.youTubePlayer", in: app).waitForExistence(timeout: 30))
         settle()
         settle()
+        checkSurface(app, controls: ["player.minimize"])
         picture("player-youtube")
         element("player.minimize", in: app).tap()
         XCTAssertTrue(app.staticTexts["Tap to continue"].exists || element("miniPlayer", in: app).waitForExistence(timeout: 10))
@@ -77,7 +111,7 @@ final class LaunchUITests: XCTestCase {
             settle()
             settle()
             picture("home-\(layout)-\(appearance)")
-            app.terminate()
+            audit("home-\(layout)-\(appearance)", app)
         }
     }
 
@@ -88,7 +122,6 @@ final class LaunchUITests: XCTestCase {
             XCTAssertTrue(found.waitForExistence(timeout: 30), screen)
             settle()
             picture("screen-\(screen)")
-            app.terminate()
         }
     }
 }

@@ -98,7 +98,7 @@ struct PlayerModelTests {
         let test = try await playing([video("1")], streams: streams)
         let problem = PlaybackFailure(text: ErrorText(SourceError.badData("x")))
         test.native.onEvent?(.failed(problem))
-        #expect(test.native.requests.count == 2)
+        #expect(await eventually { test.native.requests.count == 2 })
         #expect(test.player.failure == nil)
         test.native.onEvent?(.failed(problem))
         #expect(test.player.failure == problem)
