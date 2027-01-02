@@ -14,16 +14,14 @@ struct NativePlayerView: View {
             .aspectRatio(16 / 9, contentMode: .fit)
             if let failure = player.failure { ErrorState(failure.text) { player.retry() } }
             HStack(spacing: Spacing.xl) {
-                Button("Close", systemImage: "chevron.down", action: player.minimize).accessibilityIdentifier("player.minimize")
-                Button("Back", systemImage: "gobackward", action: player.skipBackward)
-                Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill", action: player.togglePlay)
+                IconButton("Close", symbol: "chevron.down", action: player.minimize).accessibilityIdentifier("player.minimize")
+                IconButton("Back", symbol: "gobackward", action: player.skipBackward)
+                IconButton(player.isPlaying ? "Pause" : "Play", symbol: player.isPlaying ? "pause.fill" : "play.fill", action: player.togglePlay)
                     .accessibilityIdentifier("player.playPause")
-                Button("Forward", systemImage: "goforward", action: player.skipForward)
+                IconButton("Forward", symbol: "goforward", action: player.skipForward)
             }
-            .labelStyle(.iconOnly)
             .font(.title2)
             .foregroundStyle(Theme.text)
-            .frame(minHeight: 44)
             Progress()
             PlayerDetailPanel()
         }

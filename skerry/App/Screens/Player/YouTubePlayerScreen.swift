@@ -12,11 +12,9 @@ struct YouTubePlayerScreen: View {
                 ErrorState(failure.text) { player.retry() }
                 if failure.offersYouTube { Button("Open in YouTube", action: player.openOnYouTube).buttonStyle(.secondary) }
             }
-            Button("Close", systemImage: "chevron.down", action: player.minimize)
-                .labelStyle(.iconOnly)
+            IconButton("Close", symbol: "chevron.down", action: player.minimize)
                 .font(.title2)
                 .foregroundStyle(Theme.text)
-                .frame(minHeight: 44)
                 .accessibilityIdentifier("player.minimize")
             PlayerDetailPanel()
         }

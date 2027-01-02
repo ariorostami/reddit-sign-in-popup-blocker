@@ -27,17 +27,13 @@ struct MiniPlayerBar: View {
                 .accessibilityIdentifier("miniPlayer")
 
                 if !player.continuesInFullPlayer {
-                    Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill", action: player.togglePlay)
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(width: 44, height: 44)
+                    IconButton(player.isPlaying ? "Pause" : "Play", symbol: player.isPlaying ? "pause.fill" : "play.fill", action: player.togglePlay)
                         .accessibilityIdentifier("miniPlayer.playPause")
                 }
-                Button("Close the player", systemImage: "xmark", action: player.close)
+                IconButton("Close the player", symbol: "xmark", action: player.close)
                     .foregroundStyle(Theme.secondaryText)
-                    .frame(width: 44, height: 44)
                     .accessibilityIdentifier("miniPlayer.close")
             }
-            .labelStyle(.iconOnly)
             .font(.body.weight(.semibold))
             .foregroundStyle(Theme.text)
             .padding(.leading, Spacing.s)

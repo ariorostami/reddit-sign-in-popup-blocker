@@ -17,6 +17,8 @@ struct HomeView: View {
                 PagedContent(loader) { items in
                     MediaCollection(items, header: { chips }, footer: { PagedFooter(loader) })
                 } empty: {
+                    // The chips stay, or there would be no way back from an empty group.
+                    chips
                     EmptyState("Nothing here yet", message: "Follow channels and shows, and what they publish appears here.", symbol: "water.waves",
                                actionTitle: "Explore") { app.tab = .explore }
                 }

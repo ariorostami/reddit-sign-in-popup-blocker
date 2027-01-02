@@ -3,7 +3,7 @@ import XCTest
 /// Runs the demo and keeps a picture of every main screen. CI exports them.
 @MainActor
 final class LaunchUITests: XCTestCase {
-    override func setUp() async throws { continueAfterFailure = false }
+    override func setUp() async throws { continueAfterFailure = true }
 
     private func launch(_ arguments: String...) -> XCUIApplication {
         let app = XCUIApplication()
@@ -24,23 +24,26 @@ final class LaunchUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Apple's own check for contrast, text that is cut off or does not grow, small targets and missing labels.
-    /// Findings go to the log as "AUDIT" lines; they do not fail the test, because the system's own bars cause some of them.
+    /// Apple's own check for targets that are too small and elements VoiceOver has no words for. Both are mistakes of ours, so they fail the test.
+    /// Contrast and text size are not checked here: the audit is often wrong about text that lies near the system's see-through bars.
     private func audit(_ name: String, _ app: XCUIApplication) {
+        var found: [String] = []
         do {
-            try app.performAccessibilityAudit { issue in
-                let element = issue.element
-                print("AUDIT \(name): \(issue.compactDescription) | \(element?.identifier ?? "") | \(element?.label.prefix(60) ?? "") | \(element?.frame ?? .zero)")
+            try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription]) { issue in
+                // Without an element there is nothing to look for.
+                guard let element = issue.element else { return true }
+                found.append("\(issue.compactDescription): '\(element.identifier)' '\(element.label.prefix(60))' \(element.frame)")
                 return true
             }
         } catch { print("AUDIT \(name) did not run: \(error)") }
+        XCTAssertTrue(found.isEmpty, "AUDIT \(name)\n" + found.joined(separator: "\n"))
     }
 
     /// The picture of a player must be inside the window, and for YouTube at least 200 x 200 points with no control over it.
     private func checkSurface(_ app: XCUIApplication, controls: [String]) {
         let surface = element("playerSurface", in: app)
         XCTAssertTrue(surface.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(surface.frame), "\(surface.frame)")
+        XCTAssertTrue(app.frame.insetBy(dx: -1, dy: -1).contains(surface.frame), "\(surface.frame)")
         XCTAssertGreaterThanOrEqual(surface.frame.width, 200)
         XCTAssertGreaterThanOrEqual(surface.frame.height, 200)
         for control in controls {
@@ -62,7 +65,6 @@ final class LaunchUITests: XCTestCase {
             XCTAssertTrue(element("screen.\(tab.lowercased())", in: app).waitForExistence(timeout: 10), tab)
             settle()
             picture("tab-\(tab.lowercased())")
-            audit("tab-\(tab.lowercased())", app)
         }
     }
 
@@ -81,7 +83,7 @@ final class LaunchUITests: XCTestCase {
         XCTAssertTrue(element("miniPlayer", in: app).waitForExistence(timeout: 10))
         settle()
         picture("player-mini")
-        let bar = element("miniPlayer", in: app).frame, window = app.windows.firstMatch.frame
+        let bar = element("miniPlayer", in: app).frame, window = app.frame
         XCTAssertTrue(window.contains(bar), "\(bar)")
         // The bar must not lie under the tab bar, which an iPhone has at the bottom.
         let tab = app.tabBars.firstMatch

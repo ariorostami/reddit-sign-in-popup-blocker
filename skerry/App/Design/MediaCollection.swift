@@ -80,6 +80,7 @@ private struct MediaActions: ViewModifier {
 ///     MediaCollection(items, showsChannel: false, header: { Banner() }, footer: { PagedFooter(loader) })
 struct MediaCollection<Header: View, Footer: View>: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let items: [MediaItem]
     private let showsChannel: Bool
     private let playsList: Bool
@@ -146,7 +147,8 @@ struct MediaCollection<Header: View, Footer: View>: View {
     }
 
     private var columns: [GridItem] {
-        let count = app.settings.gridColumns
+        // Very large text needs the whole width, whatever the setting.
+        let count = typeSize.isAccessibilitySize ? 1 : app.settings.gridColumns
         if count == 0 { return [GridItem(.adaptive(minimum: 156), spacing: Spacing.l, alignment: .top)] }
         return Array(repeating: GridItem(.flexible(), spacing: Spacing.l, alignment: .top), count: count)
     }

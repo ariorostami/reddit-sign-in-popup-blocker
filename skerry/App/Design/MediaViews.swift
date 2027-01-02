@@ -58,6 +58,7 @@ struct MediaRow: View {
 /// One item in a grid.
 struct MediaTile: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     var item: MediaItem
     var showsChannel = true
 
@@ -65,8 +66,8 @@ struct MediaTile: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             // Sound gets the same space as video, so that the rows of a grid line up.
             Theme.background.aspectRatio(16 / 9, contentMode: .fit).overlay(alignment: .leading) { Artwork(item: item) }
-            Text(item.title).font(.itemTitle).foregroundStyle(Theme.text).lineLimit(2, reservesSpace: true)
-            Text(MediaText.details(item, showsChannel: showsChannel)).font(.meta).foregroundStyle(Theme.secondaryText).lineLimit(2)
+            Text(item.title).font(.itemTitle).foregroundStyle(Theme.text).lineLimit(typeSize.isAccessibilitySize ? 6 : 2, reservesSpace: !typeSize.isAccessibilitySize)
+            Text(MediaText.details(item, showsChannel: showsChannel)).font(.meta).foregroundStyle(Theme.secondaryText).lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
@@ -84,7 +85,7 @@ struct MediaCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Artwork(item: item).frame(maxWidth: item.kind == .audio ? 220 : .infinity)
-            Text(item.title).font(.sectionTitle).foregroundStyle(Theme.text).lineLimit(3)
+            Text(item.title).font(.sectionTitle).foregroundStyle(Theme.text).lineLimit(6)
             Text(MediaText.details(item, showsChannel: showsChannel)).font(.meta).foregroundStyle(Theme.secondaryText)
             if let summary = item.summary, !summary.isEmpty { Text(summary).font(.subheadline).foregroundStyle(Theme.secondaryText).lineLimit(2) }
         }
