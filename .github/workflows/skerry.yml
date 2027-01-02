@@ -43,6 +43,14 @@ jobs:
           xcodebuild build -project Skerry.xcodeproj -scheme Skerry -configuration ${{ matrix.config }} -destination "${{ matrix.destination }}" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ${CONDITIONS:+SWIFT_ACTIVE_COMPILATION_CONDITIONS="$CONDITIONS"} > build.log 2>&1 \
             || { grep -E "error:|fatal" build.log | sort -u | head -200; exit 1; }
           grep -E "/skerry/.*warning:" build.log | sort -u | head -60 || true
+      - name: Check what ships
+        if: matrix.config == 'Release'
+        run: |
+          APP=dd/Build/Products/Release-iphoneos/Skerry.app
+          test -f "$APP/PrivacyInfo.xcprivacy" && test -f "$APP/PlugIns/SkerryShare.appex/PrivacyInfo.xcprivacy"
+          test ! -e "$APP/demo-clip.mp4"
+          test -d "$APP.dSYM"
+          ! strings "$APP/Skerry" | grep -i "SkerryDemo"
 
   app:
     runs-on: ${{ matrix.os }}

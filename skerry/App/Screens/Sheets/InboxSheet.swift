@@ -21,8 +21,7 @@ struct InboxSheet: View {
                 .plainRow()
             }
             .listStyle(.plain)
-            .screenBackground()
-            .navigationTitle("Shared links")
+            .screen("inbox", title: "Shared links")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }

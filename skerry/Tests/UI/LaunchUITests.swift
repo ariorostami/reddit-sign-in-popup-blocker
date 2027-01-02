@@ -117,13 +117,18 @@ final class LaunchUITests: XCTestCase {
         }
     }
 
-    func testSheets() {
-        for (screen, name) in [("report", "Report"), ("youTubeTerms", "youTubeTerms"), ("onboarding", "onboarding"), ("channel", "channel")] {
-            let app = launch("-SkerryScreen", screen)
-            let found = screen == "report" ? app.navigationBars[name] : element("screen.\(name)", in: app)
-            XCTAssertTrue(found.waitForExistence(timeout: 30), screen)
+    /// Opens every screen of the demo once. A new screen only needs a name in `Demo.Screen` and here.
+    func testEveryScreen() {
+        let others = ["youTube": "screen.youTubePlayer", "audio": "screen.player", "mini": "miniPlayer"]
+        let screens = ["search", "channel", "remotePlaylist", "playlist", "history", "downloads", "localFiles", "subscriptions", "group", "audio",
+                       "addToPlaylist", "download", "channelOptions", "report", "onboarding", "youTubeTerms"]
+        let pages = ["appearance", "playback", "gestures", "subtitles", "bullets", "skipping", "sources", "youTube", "feed", "filters", "blocked", "privacy",
+                     "storage", "backup", "about"].map { "settings.\($0)" }
+        for name in screens + pages {
+            let app = launch("-SkerryScreen", name)
+            XCTAssertTrue(element(others[name] ?? "screen.\(name)", in: app).waitForExistence(timeout: 30), name)
             settle()
-            picture("screen-\(screen)")
+            picture("screen-\(name)")
         }
     }
 }

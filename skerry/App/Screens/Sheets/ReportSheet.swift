@@ -23,8 +23,7 @@ struct ReportSheet: View {
                 }
                 Section { block }
             }
-            .screenBackground()
-            .navigationTitle("Report")
+            .screen("report", title: "Report")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
