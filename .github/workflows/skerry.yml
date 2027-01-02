@@ -31,13 +31,16 @@ jobs:
         include:
           - { config: Debug, destination: "generic/platform=iOS Simulator" }
           - { config: Release, destination: "generic/platform=iOS" }
+          # The build without YouTube has to stay possible (docs/DESIGN.md, rule 3).
+          - { config: Debug, destination: "generic/platform=iOS Simulator", conditions: "DEBUG SKERRY_NO_YOUTUBE" }
+    env: { CONDITIONS: "${{ matrix.conditions }}" }
     defaults: { run: { working-directory: skerry } }
     steps:
       - uses: actions/checkout@v4
       - run: brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
       - run: xcodegen generate -q
       - run: |
-          xcodebuild build -project Skerry.xcodeproj -scheme Skerry -configuration ${{ matrix.config }} -destination "${{ matrix.destination }}" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+          xcodebuild build -project Skerry.xcodeproj -scheme Skerry -configuration ${{ matrix.config }} -destination "${{ matrix.destination }}" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO ${CONDITIONS:+SWIFT_ACTIVE_COMPILATION_CONDITIONS="$CONDITIONS"} > build.log 2>&1 \
             || { grep -E "error:|fatal" build.log | sort -u | head -200; exit 1; }
           grep -E "/skerry/.*warning:" build.log | sort -u | head -60 || true
 

@@ -12,6 +12,12 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+  configs:
+    Release:
+      # dSYM files are needed to read crash reports from the App Store.
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+      # The demo's code is inside `#if DEBUG`; this keeps its clip out too.
+      EXCLUDED_SOURCE_FILE_NAMES: "demo-clip.mp4"
 targets:
   Skerry:
     type: application
@@ -29,6 +35,9 @@ targets:
         UIBackgroundModes: [audio, fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.ariorostami.skerry.refresh]
         ITSAppUsesNonExemptEncryption: false
+        # Podcast feeds and their audio files are on servers of the user's choice, and many of those still offer only http.
+        # Skerry tries https first for every address; see App/Services/HTTPSFirst.swift.
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
         UIFileSharingEnabled: false
         CFBundleURLTypes:
           - CFBundleURLName: com.ariorostami.skerry
@@ -50,7 +59,7 @@ targets:
   SkerryShare:
     type: app-extension
     platform: iOS
-    sources: [Share]
+    sources: [Share, App/Services/LinkInbox.swift]
     info:
       path: Share/Info.plist
       properties:
