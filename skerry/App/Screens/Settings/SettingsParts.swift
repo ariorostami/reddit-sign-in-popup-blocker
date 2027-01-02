@@ -30,13 +30,19 @@ extension View {
 }
 
 private struct SettingsList: ViewModifier {
-    @State private var margin: CGFloat = 0
+    @State private var margin: CGFloat?
+    /// The margins of a wide window come after the first layout. Without a fresh start, the notes keep the height they had at full width and are cut short.
+    @State private var startedWide = false
 
     func body(content: Content) -> some View {
         content
             .listStyle(.grouped)
-            .safeAreaPadding(.horizontal, margin)
-            .onGeometryChange(for: CGFloat.self) { max(($0.size.width - 720) / 2, 0) } action: { margin = $0 }
+            .safeAreaPadding(.horizontal, margin ?? 0)
+            .id(startedWide)
+            .onGeometryChange(for: CGFloat.self) { max(($0.size.width - 720) / 2, 0) } action: { new in
+                if margin == nil { startedWide = new > 0 }
+                margin = new
+            }
     }
 }
 
