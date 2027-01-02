@@ -21,6 +21,26 @@ jobs:
       - run: apt-get update -qq && apt-get install -yqq libsqlite3-dev zlib1g-dev
       - run: swift test --package-path skerry/Core
 
+  # Fast compiler feedback, and proof that the Release configuration builds for a real device.
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { config: Debug, destination: "generic/platform=iOS Simulator" }
+          - { config: Release, destination: "generic/platform=iOS" }
+    defaults: { run: { working-directory: skerry } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
+      - run: xcodegen generate -q
+      - run: |
+          xcodebuild build -project Skerry.xcodeproj -scheme Skerry -configuration ${{ matrix.config }} -destination "${{ matrix.destination }}" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+            || { grep -E "error:|fatal" build.log | sort -u | head -200; exit 1; }
+          grep -E "/skerry/.*warning:" build.log | sort -u | head -60 || true
+
   app:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
