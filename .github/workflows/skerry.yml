@@ -119,7 +119,7 @@ jobs:
           set -o pipefail
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           xcodebuild test-without-building -project Skerry.xcodeproj -scheme Skerry -destination "id=$UDID" -derivedDataPath dd -resultBundlePath out.xcresult 2>&1 \
-            | tee test.log | grep -E "✔|✘|' (passed|failed)|error:|Hit area|Label not|Restarting after" | head -400
+            | tee test.log | grep -E "✔|✘|' (passed|failed)|error:|Hit area|Label not|Restarting after|^TREE" | head -1500
       - name: Crash reports
         if: failure()
         run: |

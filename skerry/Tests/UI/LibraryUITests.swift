@@ -69,6 +69,8 @@ final class LibraryUITests: DemoTestCase {
         expect("import.done")
         picture("import-done")
         tap("import.done")
+        // A tab behind a closing sheet takes no touch.
+        expectGone(element("screen.import"))
         openTab("Library")
         tap("library.subscriptions")
         expect("screen.subscriptions")
@@ -94,6 +96,8 @@ final class LibraryUITests: DemoTestCase {
         // Replacing asks first.
         expect(app.buttons["Replace library"]).tap()
         tap("import.done")
+        // A tab behind a closing sheet takes no touch.
+        expectGone(element("screen.import"))
         openTab("Library")
         expect(button(containing: "For the long crossing"))
     }

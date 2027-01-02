@@ -22,7 +22,8 @@ struct YouTubeAdBlockTests {
         let configuration = WKWebViewConfiguration()
         if blocking { #expect(await YouTubeAdBlock.install(in: configuration.userContentController), "WebKit refused the content rules") }
         let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 320, height: 200), configuration: configuration)
-        view.loadHTMLString(Self.html, baseURL: try #require(URL(string: "https://" + host + "/embed/x")))
+        let address = try #require(URL(string: "https://" + host + "/embed/x"))
+        view.loadHTMLString(Self.html, baseURL: address)
         for _ in 0..<100 {
             if try await view.evaluateJavaScript("typeof window.parsed === 'object'") as? Bool == true { return view }
             try await Task.sleep(for: .milliseconds(100))

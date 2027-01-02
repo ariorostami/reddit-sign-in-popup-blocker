@@ -9,6 +9,12 @@ class DemoTestCase: XCTestCase {
 
     override func setUp() async throws { continueAfterFailure = false }
 
+    /// Puts what was on screen into the log of a failed test.
+    override func tearDown() async throws {
+        guard let app, app.state == .runningForeground, (testRun?.totalFailureCount ?? 0) > 0 else { return }
+        for line in app.debugDescription.split(separator: "\n").filter({ $0.contains("label: ") || $0.contains("identifier: ") }).prefix(500) { print("TREE | \(line)") }
+    }
+
     /// Starts the demo anew. `arguments` are those of `Demo`.
     func launch(_ arguments: String...) { launch(arguments) }
 
@@ -131,13 +137,20 @@ class DemoTestCase: XCTestCase {
     /// without one in view taps the picture to bring it back.
     func pause() {
         let play = element("player.playPause"), surface = expect("playerSurface"), window = app.coordinate(withNormalizedOffset: .zero)
+        var hasPlayed = clock > 0
         for _ in 0..<12 {
             // A snapshot, unlike `label`, may fail without failing the test.
             guard let button = try? play.snapshot() else {
                 surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
                 continue
             }
-            if button.label == "Play" { return }
+            if button.label == "Play" {
+                if hasPlayed { return }
+                // It hasn't started yet, and would play on behind whatever the test opens next.
+                hasPlayed = wait(upTo: 5) { self.clock > 0 }
+                continue
+            }
+            hasPlayed = true
             window.withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY)).tap()
         }
         XCTFail("It can't be paused")
