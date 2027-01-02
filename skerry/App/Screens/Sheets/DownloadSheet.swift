@@ -98,14 +98,9 @@ struct DownloadSheet: View {
             LibraryNotice(text: "No connection. A download starts when you are back online.", symbol: "wifi.slash")
         } else if network.isCellular {
             // The setting is read when a download starts, so it has to be at hand before that.
-            Toggle(isOn: $app.settings.downloadOnCellular) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Save over cellular").foregroundStyle(Theme.text)
-                    Text(app.settings.downloadOnCellular ? "You are on cellular, so this uses your data plan." : "You are on cellular. The download waits for Wi-Fi.")
-                        .font(.meta).foregroundStyle(Theme.secondaryText)
-                }
-            }
-            .plainRow()
+            SettingToggle("Download over mobile data", app.settings.downloadOnCellular ? "You are on mobile data, so this uses your plan." : "You are on mobile data. The download waits for Wi-Fi.",
+                          isOn: $app.settings.downloadOnCellular)
+                .plainRow()
         }
     }
 

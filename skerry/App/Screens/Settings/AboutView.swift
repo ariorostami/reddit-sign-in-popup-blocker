@@ -28,7 +28,7 @@ struct AboutView: View {
             SkerryScene(progress: 1).frame(height: 120).clipShape(.rect(cornerRadius: Theme.artworkRadius))
             Text("Skerry").font(.pageTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
             Text("A player for open video, podcasts and your own files. Free, without ads, accounts or tracking.").foregroundStyle(Theme.text)
-            Text("Version \(Config.version) (\(Config.build))").font(.meta).foregroundStyle(Theme.secondaryText).textSelection(.enabled)
+            Text("Version \(Config.version) (\(Config.build))").font(.meta).foregroundStyle(Theme.secondaryText).textSelection(.enabled).frame(minHeight: 44)
         }
     }
 

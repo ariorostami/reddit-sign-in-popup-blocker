@@ -113,13 +113,7 @@ private struct NativeSpeedSheet: View {
             dial.plainRow()
             chips.plainRow()
             channel
-            Toggle(isOn: $app.settings.preservePitch) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Keep the pitch").foregroundStyle(Theme.text)
-                    Text("Off makes voices higher when faster and lower when slower.").font(.meta).foregroundStyle(Theme.secondaryText)
-                }
-            }
-            .plainRow()
+            SettingToggle("Keep the pitch", "Off makes voices higher when faster and lower when slower.", isOn: $app.settings.preservePitch).plainRow()
         }
     }
 
@@ -189,7 +183,7 @@ private struct NativeStreamsSheet: View {
                     }
                     .id(stream.id)
                 }
-                if !player.streamsAreTracks { NativeSettingsLink(title: "Limits for Wi-Fi and cellular", page: .playback, chrome: chrome) }
+                if !player.streamsAreTracks { NativeSettingsLink(title: "Limits for Wi-Fi and mobile data", page: .playback, chrome: chrome) }
             }
             .onAppear { if player.streamsAreTracks, let id = player.selectedStream?.id { scroll.scrollTo(id, anchor: .center) } }
         }
@@ -291,8 +285,7 @@ private struct NativeCommentsSheet: View {
     var body: some View {
         @Bindable var app = app
         List {
-            Toggle("Show comments on the video", isOn: $app.settings.bullets.enabled)
-                .foregroundStyle(Theme.text)
+            SettingToggle("Show comments on the video", isOn: $app.settings.bullets.enabled)
                 .plainRow()
                 .accessibilityIdentifier("player.commentsToggle")
             if app.settings.bullets.enabled {

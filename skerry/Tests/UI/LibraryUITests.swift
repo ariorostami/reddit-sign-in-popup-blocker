@@ -47,7 +47,7 @@ final class LibraryUITests: DemoTestCase {
         let pattern = expect("filterEditor.pattern")
         pattern.tap()
         pattern.typeText("steaming")
-        let sample = scroll(to: element("filterEditor.sample"), in: "screen.filterEditor")
+        let sample = expect("filterEditor.sample")
         sample.tap()
         sample.typeText("Steaming a plank")
         expect("the example is hidden") { self.element("filterEditor.result").label == "Hidden" }
@@ -83,8 +83,15 @@ final class LibraryUITests: DemoTestCase {
         scroll(to: element("backup.options"), in: "screen.settings.backup").tap()
         expect(app.buttons["Restore…"]).tap()
         expect("screen.import")
-        expect("import.mode.merge")
-        picture("restore")
+        picture("restore-contents")
+        scroll(to: element("import.mode.replace"), in: "screen.import").tap()
+        expect("replacing is chosen") { self.element("import.mode.replace").isSelected }
+        scroll(to: element("import.start"), in: "screen.import").tap()
+        // Replacing asks first.
+        expect(app.buttons["Replace library"]).tap()
+        tap("import.done")
+        openTab("Library")
+        expect(button(containing: "For the long crossing"))
     }
 
     func testTheme() {

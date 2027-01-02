@@ -43,19 +43,20 @@ struct ChannelOptionsSheet: View {
 
     @ViewBuilder private var content: some View {
         if let subscription {
-            Form {
-                Section { ChannelRow(channel: subscription.channel) }.listRowBackground(Color.clear)
+            List {
+                SettingsSection { ChannelRow(channel: subscription.channel).listRowSeparator(.hidden) }
                 notifications(subscription)
                 playback(subscription)
                 grouping
-                Section {
+                SettingsSection {
                     Button("Stop following", role: .destructive) {
                         app.unsubscribe(from: subscription.channel)
                         dismiss()
                     }
+                    .foregroundStyle(Theme.alert)
                 }
-                .listRowBackground(Theme.surface)
             }
+            .settingsList()
             .scrollDismissesKeyboard(.interactively)
         } else if isLoaded {
             ScrollView {
@@ -69,18 +70,15 @@ struct ChannelOptionsSheet: View {
     // MARK: Notifications
 
     private func notifications(_ subscription: ChannelSubscription) -> some View {
-        Section {
-            Toggle("Tell me about new items", isOn: Binding { subscription.notify } set: { setNotify($0) })
+        SettingsSection(note: notificationNote) {
+            SettingToggle("Tell me about new items", isOn: Binding { subscription.notify } set: { setNotify($0) })
                 .accessibilityIdentifier("channelOptions.notify")
             if notificationsAreRefused {
                 Button("Allow notifications in Settings", systemImage: "arrow.up.forward.app", action: app.openNotificationSettings)
             } else if subscription.notify, app.settings.refreshInterval == .manual {
                 Button("Feed and notifications") { app.go(to: .settings(.feed)) }
             }
-        } footer: {
-            Text(notificationNote)
         }
-        .listRowBackground(Theme.surface)
     }
 
     private var notificationNote: String {
@@ -101,20 +99,17 @@ struct ChannelOptionsSheet: View {
     // MARK: Playback
 
     private func playback(_ subscription: ChannelSubscription) -> some View {
-        Section {
+        SettingsSection("Playback", note: "For intros and endings that are the same every time. Applies to everything from this channel.") {
             Picker("Speed", selection: Binding { subscription.playbackSpeed } set: { setSpeed($0) }) {
                 Text("Same as the app (\(Self.speed(app.settings.defaultSpeed)))").tag(Double?.none)
                 ForEach(speeds(including: subscription.playbackSpeed), id: \.self) { Text(Self.speed($0)).tag(Double?.some($0)) }
             }
+            .tint(Theme.secondaryText)
+            .foregroundStyle(Theme.text)
             .accessibilityIdentifier("channelOptions.speed")
             SecondsRow(title: "Skip at the start", seconds: $trim.start)
             SecondsRow(title: "Skip at the end", seconds: $trim.end)
-        } header: {
-            Text("Playback")
-        } footer: {
-            Text("For intros and endings that are the same every time. Applies to everything from this channel.")
         }
-        .listRowBackground(Theme.surface)
     }
 
     /// YouTube's player stops at double speed.
@@ -149,19 +144,14 @@ struct ChannelOptionsSheet: View {
     // MARK: Groups
 
     private var grouping: some View {
-        Section {
-            GroupToggles(channel: ref, groups: groups, memberOf: $memberOf)
+        SettingsSection("Groups", note: "Each group has its own button above your feed.") {
+            GroupToggles(channel: ref, groups: groups, memberOf: $memberOf).tint(Theme.tide).foregroundStyle(Theme.text)
             Button("New group", systemImage: "plus") {
                 groupName = ""
                 isAddingGroup = true
             }
             .accessibilityIdentifier("channelOptions.newGroup")
-        } header: {
-            Text("Groups")
-        } footer: {
-            Text("Each group has its own button above your feed.")
         }
-        .listRowBackground(Theme.surface)
     }
 
     private func addGroup() {

@@ -88,7 +88,7 @@ struct DownloadsView: View {
             if !network.isOnline {
                 LibraryNotice(text: "No connection. Downloads go on when you are back online.", symbol: "wifi.slash")
             } else if network.isCellular, !app.settings.downloadOnCellular {
-                LibraryNotice(text: "Downloads wait for Wi-Fi, because saving over cellular is off.", symbol: "antenna.radiowaves.left.and.right", actionTitle: "Change") {
+                LibraryNotice(text: "Downloads wait for Wi-Fi, because downloading over mobile data is off.", symbol: "antenna.radiowaves.left.and.right", actionTitle: "Change") {
                     app.go(to: .settings(.storage))
                 }
             }

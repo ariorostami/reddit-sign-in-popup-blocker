@@ -7,7 +7,7 @@ struct YouTubeSettingsView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        List {
+        SettingsForm(.youTube) {
             #if !SKERRY_NO_AD_BLOCK
             ads
             #endif
@@ -16,48 +16,19 @@ struct YouTubeSettingsView: View {
             YouTubeTermsSection()
             YouTubeDataSection()
         }
-        .listStyle(.plain)
         .scrollDismissesKeyboard(.interactively)
-        .screen("settings.youTube", title: "YouTube")
     }
 
     #if !SKERRY_NO_AD_BLOCK
     private var ads: some View {
         @Bindable var app = app
-        return Section {
-            YouTubeSwitch(title: "Block YouTube ads", isOn: $app.settings.blockYouTubeAds,
-                          text: "This breaks YouTube's terms and may stop working when YouTube changes its player. A change applies from the next video.")
+        return SettingsSection {
+            SettingToggle("Block YouTube ads", "This breaks YouTube's terms and may stop working when YouTube changes its player. A change applies from the next video.",
+                          isOn: $app.settings.blockYouTubeAds)
                 .accessibilityIdentifier("youTube.blockAds")
         }
     }
     #endif
-}
-
-/// A switch with what it does right below it.
-private struct YouTubeSwitch: View {
-    var title: String
-    @Binding var isOn: Bool
-    var text: String
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(title).font(.body).foregroundStyle(Theme.text)
-                Text(text).font(.meta).foregroundStyle(Theme.secondaryText)
-            }
-        }
-        // The accent is for what is playing or watched.
-        .tint(Theme.tide)
-        .plainRow()
-    }
-}
-
-private struct YouTubeHeading: View {
-    var text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text).font(.sectionTitle).foregroundStyle(Theme.text).textCase(nil).accessibilityAddTraits(.isHeader)
-    }
 }
 
 // MARK: API key
@@ -73,17 +44,17 @@ private struct YouTubeKeySection: View {
     private var trimmed: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        Section {
+        SettingsSection("Your API key") {
             explanation
             if app.hasAPIKey { saved } else { entry }
             result
             guide
-        } header: { YouTubeHeading("Your API key") }
+        }
     }
 
     private var explanation: some View {
         Text("With a free key of your own, Skerry can search YouTube and show trending videos, comments, descriptions and whole channels. Without one, you can still play links and follow channels.")
-            .font(.subheadline).foregroundStyle(Theme.secondaryText).panelRow()
+            .font(.subheadline).foregroundStyle(Theme.secondaryText).listRowSeparator(.hidden)
     }
 
     private var entry: some View {
@@ -102,7 +73,7 @@ private struct YouTubeKeySection: View {
                 .accessibilityIdentifier("youTube.key")
             Button("Save and test", action: save).buttonStyle(.primary).disabled(trimmed.isEmpty).accessibilityIdentifier("youTube.saveKey")
         }
-        .panelRow()
+        .listRowSeparator(.hidden)
     }
 
     private var saved: some View {
@@ -113,7 +84,7 @@ private struct YouTubeKeySection: View {
                 Button("Remove", role: .destructive, action: remove).buttonStyle(.secondary).accessibilityIdentifier("youTube.removeKey")
             }
         }
-        .panelRow()
+        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder private var result: some View {
@@ -124,12 +95,12 @@ private struct YouTubeKeySection: View {
                 ProgressView()
                 Text("Asking YouTube…").font(.subheadline).foregroundStyle(Theme.secondaryText)
             }
-            .panelRow()
+            .listRowSeparator(.hidden)
         case .works:
-            Label("The key works", systemImage: "checkmark.circle").font(.subheadline).foregroundStyle(Theme.mark).accessibilityIdentifier("youTube.keyResult").panelRow()
+            Label("The key works", systemImage: "checkmark.circle").font(.subheadline).foregroundStyle(Theme.mark).accessibilityIdentifier("youTube.keyResult").listRowSeparator(.hidden)
         case .failed(let error):
             Label("\(error.title). \(error.message)", systemImage: error.symbol)
-                .font(.subheadline).foregroundStyle(Theme.alert).accessibilityIdentifier("youTube.keyResult").panelRow()
+                .font(.subheadline).foregroundStyle(Theme.alert).accessibilityIdentifier("youTube.keyResult").listRowSeparator(.hidden)
         }
     }
 
@@ -154,7 +125,6 @@ private struct YouTubeKeySection: View {
             Text("How to get a key").font(.body).foregroundStyle(Theme.text).frame(minHeight: 44)
         }
         .tint(Theme.secondaryText)
-        .plainRow()
         .accessibilityIdentifier("youTube.keyGuide")
     }
 
@@ -211,34 +181,30 @@ private struct YouTubeServicesSection: View {
 
     var body: some View {
         @Bindable var app = app
-        Section {
-            YouTubeSwitch(title: "SponsorBlock", isOn: $app.settings.sponsorBlockEnabled,
-                          text: "Skips parts that volunteers have marked. When you open a video, five characters of a hash that many videos share are sent to sponsor.ajay.app, so it can't tell which video you opened.")
+        SettingsSection("More about each video", note: "Like any website, these services also see your IP address. Nothing is sent while a switch is off.") {
+            SettingToggle("SponsorBlock", "Skips parts that volunteers have marked. When you open a video, five characters of a hash that many videos share are sent to sponsor.ajay.app, so it can't tell which video you opened.",
+                          isOn: $app.settings.sponsorBlockEnabled)
                 .listRowSeparator(.hidden)
                 .accessibilityIdentifier("youTube.sponsorBlock")
             credit("\(SponsorBlockClient.attribution) (\(SponsorBlockClient.licenseName))")
             if app.settings.sponsorBlockEnabled {
                 Button { app.go(to: .settings(.skipping)) } label: { Text("Choose what to skip").frame(minHeight: 44).contentShape(.rect) }
-                    .buttonStyle(.plain).foregroundStyle(Theme.accent).plainRow()
+                    .buttonStyle(.plain).foregroundStyle(Theme.accent)
             }
-            YouTubeSwitch(title: "Estimated dislikes", isOn: $app.settings.dislikesEnabled,
-                          text: "Shows an estimate by Return YouTube Dislike. The full ID of every video you open is sent to returnyoutubedislikeapi.com, so that service can see what you watch.")
+            SettingToggle("Estimated dislikes", "Shows an estimate by Return YouTube Dislike. The full ID of every video you open is sent to returnyoutubedislikeapi.com, so that service can see what you watch.",
+                          isOn: $app.settings.dislikesEnabled)
                 .listRowSeparator(.hidden)
                 .accessibilityIdentifier("youTube.dislikes")
             credit("\(DislikeClient.attribution) (free to use with credit)")
-            YouTubeSwitch(title: "DeArrow titles", isOn: $app.settings.deArrowEnabled,
-                          text: "Shows a calmer title by volunteers under the original. When you open a video, four characters of a hash that many videos share are sent to sponsor.ajay.app, so it can't tell which video you opened.")
+            SettingToggle("DeArrow titles", "Shows a calmer title by volunteers under the original. When you open a video, four characters of a hash that many videos share are sent to sponsor.ajay.app, so it can't tell which video you opened.",
+                          isOn: $app.settings.deArrowEnabled)
                 .listRowSeparator(.hidden)
                 .accessibilityIdentifier("youTube.deArrow")
             credit("\(DeArrowClient.attribution) (\(SponsorBlockClient.licenseName))")
-        } header: {
-            YouTubeHeading("More about each video")
-        } footer: {
-            Text("Like any website, these services also see your IP address. Nothing is sent while a switch is off.").font(.meta).foregroundStyle(Theme.secondaryText)
         }
     }
 
-    private func credit(_ text: String) -> some View { LinkedText(text).font(.meta).foregroundStyle(Theme.secondaryText).plainRow() }
+    private func credit(_ text: String) -> some View { LinkedText(text).font(.meta).foregroundStyle(Theme.secondaryText) }
 }
 
 // MARK: Terms and data
@@ -247,11 +213,11 @@ private struct YouTubeTermsSection: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Section {
+        SettingsSection("Terms and privacy") {
             if app.settings.youTubeTermsAccepted {
-                Text("You agreed to YouTube's Terms of Service.").font(.subheadline).foregroundStyle(Theme.secondaryText).panelRow()
+                Text("You agreed to YouTube's Terms of Service.").font(.subheadline).foregroundStyle(Theme.secondaryText).listRowSeparator(.hidden)
             } else {
-                Button("Read and agree") { app.sheet = .youTubeTerms(onAccept: {}) }.buttonStyle(.secondary).panelRow()
+                Button("Read and agree") { app.sheet = .youTubeTerms(onAccept: {}) }.buttonStyle(.secondary).listRowSeparator(.hidden)
             }
             link("YouTube's Terms of Service", Config.youTubeTermsURL)
             link("Google's Privacy Policy", Config.googlePrivacyURL)
@@ -262,15 +228,13 @@ private struct YouTubeTermsSection: View {
                     .foregroundStyle(Theme.alert)
                     .accessibilityHint("Takes back your agreement. Skerry asks again before it next uses YouTube.")
                     .accessibilityIdentifier("youTube.withdraw")
-                    .plainRow()
             }
-        } header: { YouTubeHeading("Terms and privacy") }
+        }
     }
 
     private func link(_ title: String, _ url: URL) -> some View {
         Link(destination: url) { Text(title).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect) }
             .foregroundStyle(Theme.accent)
-            .plainRow()
     }
 
     private func withdraw() {
@@ -287,15 +251,12 @@ private struct YouTubeDataSection: View {
 
     var body: some View {
         #if !SKERRY_NO_YOUTUBE
-        Section {
+        SettingsSection(note: "Removes the cookies and files that YouTube's player has left in Skerry. Your library and your key stay.") {
             Button(isClearing ? "Clearing…" : "Clear YouTube's website data", role: .destructive, action: clear)
                 .buttonStyle(.secondary)
                 .disabled(isClearing)
                 .accessibilityIdentifier("youTube.clearData")
-                .panelRow()
-        } footer: {
-            Text("Removes the cookies and files that YouTube's player has left in Skerry. Your library and your key stay.")
-                .font(.meta).foregroundStyle(Theme.secondaryText)
+                .listRowSeparator(.hidden)
         }
         #endif
     }

@@ -122,8 +122,8 @@ private struct MergePlaylistSheet: View {
     private func list(_ others: [Playlist]) -> some View {
         List {
             Text("Everything in “\(source.name)” goes to the end of the playlist you pick.").font(.subheadline).foregroundStyle(Theme.secondaryText).libraryHeaderRow()
-            Toggle("Leave out what is already there", isOn: $skipsDuplicates).plainRow()
-            Toggle("Delete “\(source.name)” afterwards", isOn: $deletesSource).plainRow()
+            SettingToggle("Leave out what is already there", isOn: $skipsDuplicates).plainRow()
+            SettingToggle("Delete “\(source.name)” afterwards", isOn: $deletesSource).plainRow()
             LibraryHeader("Merge into")
             ForEach(others) { playlist in
                 Button { merge(into: playlist) } label: { PlaylistRow(playlist: playlist) }.buttonStyle(.plain).plainRow()

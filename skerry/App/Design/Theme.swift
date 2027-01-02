@@ -41,8 +41,11 @@ enum Theme {
     static var alert: Color { adaptive(light: 0xB4473A, dark: 0xE58A7D, black: 0xE58A7D) }
 
     private static func adaptive(light: UInt32, dark: UInt32, black: UInt32) -> Color {
-        let night = UIColor(hex: mode.usesTrueBlack ? black : dark), day = UIColor(hex: light)
-        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? night : day })
+        adaptive(day: UIColor(hex: light), night: UIColor(hex: mode.usesTrueBlack ? black : dark))
+    }
+    /// SwiftUI also asks for colours on its rendering thread, so the closure must not belong to the main actor.
+    private nonisolated static func adaptive(day: UIColor, night: UIColor) -> Color {
+        Color(uiColor: UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? night : day })
     }
 
     static let artworkRadius: CGFloat = 10
@@ -104,11 +107,19 @@ extension View {
     }
 }
 
+/// Symbol and words close together. A `List` gives symbols a wide column of their own, which leaves a button in a row too little room for its words.
+struct CompactLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Spacing.s) { configuration.icon; configuration.title }
+    }
+}
+
 /// A filled lichen button for the one main action of a screen.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(CompactLabelStyle())
             .font(.body.weight(.semibold))
             .foregroundStyle(Theme.onAccent)
             .padding(.horizontal, Spacing.xl)
@@ -123,6 +134,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(CompactLabelStyle())
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, Spacing.l)

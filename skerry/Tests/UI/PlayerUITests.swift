@@ -128,13 +128,18 @@ final class PlayerUITests: DemoTestCase {
         launch("-SkerryScreen", "player")
         expect("screen.player", timeout: 30)
         pause()
-        for tab in ["Chapters", "Segments", "Comments", "Related", "Queue", "About"] {
+        for tab in ["Chapters", "Segments", "Comments", "Related", "Queue"] {
             let chip = element("panel.tabs").buttons[tab]
             expect(chip, tab)
             chip.tap()
             expect("\(tab) is chosen") { chip.isSelected }
             picture("panel-\(tab.lowercased())")
         }
+        // Scrolled out of sight by now on an iPhone.
+        element("panel.tabs").swipeRight()
+        let about = element("panel.tabs").buttons["About"]
+        about.tap()
+        expect("About is chosen") { about.isSelected }
     }
 
     func testYouTubePlayer() {
@@ -149,12 +154,16 @@ final class PlayerUITests: DemoTestCase {
         picture("player-youtube-mini")
     }
 
-    /// Controls hide while a video plays, so bring them back first.
+    /// Controls hide while a video plays, and can do so between two steps of a test. So this taps the middle of the picture until it is paused:
+    /// that presses the button when it is there, and brings it back when it is not.
     private func pause() {
-        let play = element("player.playPause")
-        if !play.exists { element("player.showControls").tap() }
-        expect(play)
-        if play.label == "Pause" { play.tap() }
-        expect("it is paused") { play.label == "Play" }
+        let play = element("player.playPause"), middle = expect("playerSurface").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // A snapshot, unlike `label`, may fail without failing the test.
+        func isPaused() -> Bool { (try? play.snapshot())?.label == "Play" }
+        for _ in 0..<8 where !isPaused() {
+            middle.tap()
+            if wait(upTo: 1.5, until: isPaused) { return }
+        }
+        XCTAssertTrue(isPaused(), "It can't be paused")
     }
 }

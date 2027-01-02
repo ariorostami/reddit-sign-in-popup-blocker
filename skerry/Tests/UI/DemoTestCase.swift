@@ -5,6 +5,7 @@ import XCTest
 class DemoTestCase: XCTestCase {
     private(set) var app: XCUIApplication!
     private var lastPicture: XCUIScreenshot?
+    private static let servers = ["media.ccc.de", "harbour.example", "video.skerry.example"]
 
     override func setUp() async throws { continueAfterFailure = false }
 
@@ -51,7 +52,8 @@ class DemoTestCase: XCTestCase {
         XCTAssertTrue(wait(upTo: timeout, until: condition), message, file: file, line: line)
     }
 
-    private func wait(upTo timeout: TimeInterval, until condition: @escaping @MainActor () -> Bool) -> Bool {
+    /// True as soon as `condition` holds, false when the time is up. Fails nothing.
+    func wait(upTo timeout: TimeInterval, until condition: @escaping @MainActor () -> Bool) -> Bool {
         let predicate = NSPredicate { _, _ in MainActor.assumeIsolated { condition() } }
         return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)], timeout: timeout) == .completed
     }
@@ -62,8 +64,7 @@ class DemoTestCase: XCTestCase {
     @discardableResult
     func scroll(to element: XCUIElement, in screen: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let area = self.element(screen)
-        // In the upper half, because a keyboard may cover the lower one.
-        let from = area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45)), to = area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.15))
+        let from = area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)), to = area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25))
         for _ in 0..<20 where !(element.exists && element.isHittable) { from.press(forDuration: 0.05, thenDragTo: to) }
         XCTAssertTrue(element.exists && element.isHittable, "Can't scroll to \(element)", file: file, line: line)
         return element
@@ -81,19 +82,23 @@ class DemoTestCase: XCTestCase {
     func picture(_ name: String, isMoving: Bool = false) {
         lastPicture = nil
         if !isMoving {
-            _ = wait(upTo: 6) {
+            let isStill = wait(upTo: 6) {
                 let new = XCUIScreen.main.screenshot(), isSame = new.pngRepresentation == self.lastPicture?.pngRepresentation
                 self.lastPicture = new
                 return isSame
             }
+            // The last one may have been cut short when the time ran out.
+            if !isStill { lastPicture = nil }
         }
         let attachment = XCTAttachment(screenshot: lastPicture ?? XCUIScreen.main.screenshot())
-        attachment.name = name
+        // What follows a dot would become the file's ending.
+        attachment.name = name.replacingOccurrences(of: ".", with: "-")
         attachment.lifetime = .keepAlways
         add(attachment)
     }
 
     /// Apple's own check for targets that are too small and elements VoiceOver has no words for. Both are mistakes of ours, so they fail the test.
+    /// Left out are the system's own "Clear text" in search fields, and names of servers, which are addresses and have no friendlier form.
     /// Contrast and text size are not checked here: the audit is often wrong about text that lies near the system's see-through bars.
     func audit(_ name: String) {
         var found: [String] = []
@@ -101,6 +106,8 @@ class DemoTestCase: XCTestCase {
             try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription]) { issue in
                 // Without an element there is nothing to look for.
                 guard let element = issue.element else { return true }
+                if issue.auditType == .hitRegion, element.label == "Clear text" { return true }
+                if issue.auditType == .sufficientElementDescription, Self.servers.contains(element.label) { return true }
                 found.append("\(issue.compactDescription): '\(element.identifier)' '\(element.label.prefix(60))' \(element.frame)")
                 return true
             }

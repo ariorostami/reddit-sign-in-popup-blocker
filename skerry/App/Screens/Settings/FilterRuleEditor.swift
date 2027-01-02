@@ -14,6 +14,7 @@ struct FilterRuleEditor: View {
     @State private var items: [MediaItem] = []
     @State private var isSaving = false
     @FocusState private var isWriting: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let isNew: Bool
 
     init(rule: StoredFilterRule, isNew: Bool) { _rule = State(initialValue: rule); self.isNew = isNew }
@@ -22,8 +23,8 @@ struct FilterRuleEditor: View {
         NavigationStack {
             List {
                 text
-                places
                 trial
+                places
                 if !isNew { removal }
             }
             .settingsList()
@@ -86,11 +87,16 @@ struct FilterRuleEditor: View {
 
     private var trial: some View {
         SettingsSection("Try it") {
-            TextField("Type an example", text: $sample).autocorrectionDisabled().accessibilityIdentifier("filterEditor.sample")
-            if let hides = check?.hidesSample {
-                Label(hides ? "Hidden" : "Shown", systemImage: hides ? "eye.slash" : "eye")
-                    .foregroundStyle(hides ? Theme.alert : Theme.text)
-                    .accessibilityIdentifier("filterEditor.result")
+            // In one row, because the keyboard would cover a second one.
+            let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.m))
+            row {
+                TextField("Type an example", text: $sample).autocorrectionDisabled().accessibilityIdentifier("filterEditor.sample")
+                if let hides = check?.hidesSample {
+                    Label(hides ? "Hidden" : "Shown", systemImage: hides ? "eye.slash" : "eye")
+                        .labelStyle(CompactLabelStyle())
+                        .foregroundStyle(hides ? Theme.alert : Theme.text)
+                        .accessibilityIdentifier("filterEditor.result")
+                }
             }
             if let count = check?.hiddenCount {
                 Text("Fits \(count) of the \(items.count) newest items in your feed").font(.subheadline).foregroundStyle(Theme.secondaryText)

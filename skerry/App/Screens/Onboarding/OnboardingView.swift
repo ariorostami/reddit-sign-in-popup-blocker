@@ -8,6 +8,7 @@ struct OnboardingView: View {
     @State private var page = Page.welcome
     @State private var isImporting = false
     @AccessibilityFocusState private var isTitleFocused: Bool
+    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 28
 
     private enum Page: Int, CaseIterable { case welcome, sources, library }
 
@@ -99,14 +100,14 @@ struct OnboardingView: View {
 
     @ViewBuilder private var library: some View {
         if app.subscribedRefs.isEmpty {
-            heading("Bring your subscriptions", "Coming from another app? Export your subscriptions or a backup there, save the file to this device, and choose it here.")
+            heading("Bring your subscriptions", "Coming from another app? Export your subscriptions or a backup there, save the file to this device, and import it here.")
             point("arrow.left.arrow.right", "NewPipe and PipePipe", "A backup brings subscriptions, groups, playlists and history.")
             point("play.rectangle.on.rectangle", "YouTube", "The subscriptions list from Google Takeout.")
             point("antenna.radiowaves.left.and.right", "Podcast apps", "An OPML file, which most of them can export.")
         } else {
-            heading("You're set", "You follow \(app.subscribedRefs.count == 1 ? "1 channel" : "\(app.subscribedRefs.count.formatted()) channels"). What they publish appears in Home.")
+            heading("You're set", "You follow \(app.subscribedRefs.count == 1 ? "1 channel" : "\(app.subscribedRefs.count.formatted()) channels"). What they publish appears in Home. A file from another app can add more.")
         }
-        Button("Choose a file") { isImporting = true }.buttonStyle(.secondary).accessibilityIdentifier("onboarding.import")
+        Button("Import a file") { isImporting = true }.buttonStyle(.secondary).accessibilityIdentifier("onboarding.import")
         Text("You can also do this later in Settings, or start with nothing and explore.").font(.meta).foregroundStyle(Theme.secondaryText)
     }
 
@@ -123,13 +124,13 @@ struct OnboardingView: View {
     }
 
     private func point(_ symbol: String, _ title: String, _ text: String) -> some View {
-        Label {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+            // As wide as the widest symbol, so that the words line up.
+            Image(systemName: symbol).foregroundStyle(Theme.mark).frame(width: symbolWidth)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.itemTitle).foregroundStyle(Theme.text)
                 Text(text).font(.subheadline).foregroundStyle(Theme.secondaryText)
             }
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(Theme.mark)
         }
         .accessibilityElement(children: .combine)
     }

@@ -103,6 +103,7 @@ struct ChannelHeader: View {
             Picker("Sort by", selection: $sort) { ForEach(sorts) { Text($0.title).tag($0) } }
         } label: {
             Label(sort.title, systemImage: "arrow.up.arrow.down")
+                .labelStyle(CompactLabelStyle())
                 .font(.subheadline)
                 .foregroundStyle(Theme.accent)
                 .frame(minHeight: 44)

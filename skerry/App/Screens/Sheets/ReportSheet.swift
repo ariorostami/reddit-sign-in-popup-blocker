@@ -10,19 +10,18 @@ struct ReportSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                SettingsSection(note: "\(target.source.displayName) decides what stays on its site, so a report there has the most effect. Reports to Skerry help us leave out sites that don't look after theirs.") {
                     Text(target.title).font(.itemTitle).foregroundStyle(Theme.text)
-                } footer: {
-                    Text("\(target.source.displayName) decides what stays on its site, so a report there has the most effect. Reports to Skerry help us leave out sites that don't look after theirs.")
                 }
-                Section {
+                SettingsSection {
                     if let url = target.webURL {
                         Button("Report on \(target.source.displayName)", systemImage: "safari") { app.openInBrowser(url) }.accessibilityHint("Opens the page in the browser. Use the report button there.")
                     }
                     Button("Tell Skerry", systemImage: "envelope") { app.openInBrowser(Self.contact(about: target)) }
                 }
-                Section { block }
+                SettingsSection { block.foregroundStyle(Theme.alert) }
             }
+            .settingsList()
             .screen("report", title: "Report")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

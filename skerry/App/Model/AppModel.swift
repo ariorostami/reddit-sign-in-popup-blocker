@@ -134,9 +134,9 @@ final class AppModel {
     private func libraryChanged(_ change: LibraryChange) async {
         switch change {
         case .filters:
-            blockedChannels = (try? await store.blockedChannels()) ?? blockedChannels
-            blockedAuthors = (try? await store.blockedAuthors()) ?? blockedAuthors
-            filterRules = (try? await store.filterRules()) ?? filterRules
+            let channels = try? await store.blockedChannels(), authors = try? await store.blockedAuthors(), rules = try? await store.filterRules()
+            // All at once, so that nothing is listed as blocked while it still shows.
+            (blockedChannels, blockedAuthors, filterRules) = (channels ?? blockedChannels, authors ?? blockedAuthors, rules ?? filterRules)
             rebuildFilter()
             await player.reloadSegments()
         case .subscriptions:

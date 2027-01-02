@@ -101,7 +101,8 @@ extension View {
                 Theme.hairline.frame(height: 1).accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
-            .background(Theme.background)
+            // Not under the navigation bar, where it would cover the large title.
+            .background(Theme.background, ignoresSafeAreaEdges: .horizontal)
         }
     }
 }

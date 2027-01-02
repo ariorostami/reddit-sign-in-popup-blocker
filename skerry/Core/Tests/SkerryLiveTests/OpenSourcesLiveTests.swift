@@ -21,7 +21,10 @@ struct OpenSourcesLiveTests {
             let first = try await CCCSource(http: client).trending(page: nil)
             try Live.expectComplete(first.items)
             let second = try await CCCSource(http: client).trending(page: first.next)
-            return (first.items, "\(first.items.count) recent, \(second.items.count) popular this year")
+            // Early in January this year has no talks yet, but the one before always has.
+            let third = try await CCCSource(http: client).trending(page: second.next)
+            try Live.expectComplete(third.items)
+            return (first.items, "\(first.items.count) recent, \(second.items.count) popular this year, \(third.items.count) last year")
         }
         guard let recent else { return }
         let found = await Live.check(service, "search") { client in

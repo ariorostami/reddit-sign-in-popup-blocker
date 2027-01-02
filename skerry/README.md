@@ -62,7 +62,7 @@ Skerry has no analytics and no server of its own. SponsorBlock, DeArrow and Retu
 
 1. In the old app, export the database from its backup settings. You get a `.zip` file.
 2. Get the file to your iPhone or iPad, for example with a cloud drive.
-3. In Skerry, open Settings > Import, export and backup, and choose the file.
+3. In Skerry, open Settings > Import, export and backup, and choose the file. An `.opml` or `.json` file can also be shared from the Files app to Skerry.
 
 Skerry shows what it found before it saves anything.
 
