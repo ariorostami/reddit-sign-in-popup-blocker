@@ -75,7 +75,10 @@ class DemoTestCase: XCTestCase {
         // iOS 18 also calls a row hittable when its middle, where a tap lands, is still below the screen.
         let visible = app.frame.insetBy(dx: 0, dy: 34)
         func isInReach() -> Bool { element.exists && element.isHittable && visible.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
-        for _ in 0..<20 where !isInReach() { from.press(forDuration: 0.05, thenDragTo: to) }
+        for _ in 0..<20 {
+            if isInReach() { return element }
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
         XCTAssertTrue(isInReach(), "Can't scroll to \(element)", file: file, line: line)
         return element
     }
