@@ -6,10 +6,12 @@ import Synchronization
 
 /// The few settings that sources read while they work, kept where any thread can reach them. `AppModel` is the only writer.
 final class LiveConfig: Sendable {
-    private struct Values { var hosts: [String] = []; var apiKey: String? }
+    private struct Values { var hosts: [String] = []; var apiKey: String?; var blocksAds = true }
     private let values = Mutex(Values())
     var peerTubeHosts: [String] { values.withLock { $0.hosts } }
     var apiKey: String? { values.withLock { $0.apiKey } }
+    var blocksAds: Bool { values.withLock { $0.blocksAds } }
+    func set(blocksAds: Bool) { values.withLock { $0.blocksAds = blocksAds } }
     func set(hosts: [String]) { values.withLock { $0.hosts = hosts } }
     func set(apiKey: String?) { values.withLock { $0.apiKey = apiKey } }
 }
@@ -65,7 +67,7 @@ extension AppServices {
         ]
         #if !SKERRY_NO_YOUTUBE
         sources.append(YouTubeSource(http: http, apiKey: { live.apiKey }, bundleID: Config.bundleID))
-        let youTubeEngine: any PlaybackEngine = YouTubeEngine()
+        let youTubeEngine: any PlaybackEngine = YouTubeEngine(blocksAds: { live.blocksAds })
         #else
         let youTubeEngine: any PlaybackEngine = NativeEngine()
         #endif

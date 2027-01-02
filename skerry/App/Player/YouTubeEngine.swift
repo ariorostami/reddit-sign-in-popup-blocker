@@ -6,7 +6,8 @@ import UIKit
 import WebKit
 
 /// Hosts YouTube's official embedded player. Skerry only sends it the public player commands and listens to its events:
-/// controls, ads and branding are YouTube's own, nothing is drawn over it, and it never plays while it is out of sight.
+/// controls and branding are YouTube's own, nothing is drawn over it, and it never plays while it is out of sight.
+/// The one change to the player itself is the ad blocker in YouTubeAdBlock.swift, which the user can switch off.
 @MainActor
 final class YouTubeEngine: NSObject, PlaybackEngine {
     typealias Page = @MainActor (_ videoID: String, _ startAt: Double, _ captionLanguage: String?) throws -> String
@@ -20,10 +21,15 @@ final class YouTubeEngine: NSObject, PlaybackEngine {
     private var wantsToPlay = false
     private var rate = 1.0
     private var deadline: Task<Void, Never>?
+    private var opening: Task<Void, Never>?
+    private let blocksAds: @MainActor () -> Bool
+    /// What the current page was loaded with; nil before the first page.
+    private var isBlockingAds: Bool?
 
     /// `page` is replaced in the demo, which has to work offline.
-    init(page: @escaping Page = { try YouTubePlayerPage.html(videoID: $0, bundleID: Config.bundleID, startAt: $1, captionLanguage: $2) }) {
+    init(blocksAds: @escaping @MainActor () -> Bool = { true }, page: @escaping Page = { try YouTubePlayerPage.html(videoID: $0, bundleID: Config.bundleID, startAt: $1, captionLanguage: $2) }) {
         self.page = page
+        self.blocksAds = blocksAds
         let c = WKWebViewConfiguration()
         c.allowsInlineMediaPlayback = true
         c.allowsPictureInPictureMediaPlayback = false
@@ -49,22 +55,40 @@ final class YouTubeEngine: NSObject, PlaybackEngine {
         wantsToPlay = request.autoplay
         onEvent?(.buffering(true))
         // The player can take a new video without a new page, but it then always starts playing.
-        if isReady, request.autoplay, canPlay {
+        opening?.cancel()
+        let blocking = blocksAds()
+        if isReady, request.autoplay, canPlay, isBlockingAds == blocking {
             send(.load(videoID: videoID, startAt: request.startAt))
             return
         }
         isReady = false
+        deadline?.cancel()
+        let html: String, origin: URL
         do {
-            webView.loadHTMLString(try page(videoID, request.startAt, request.captionLanguage), baseURL: try YouTubePlayerPage.origin(bundleID: Config.bundleID))
+            html = try page(videoID, request.startAt, request.captionLanguage)
+            origin = try YouTubePlayerPage.origin(bundleID: Config.bundleID)
         } catch {
             fail(ErrorText(error))
             return
         }
-        deadline?.cancel()
+        opening = Task {
+            await prepare(blocking: blocking)
+            if !Task.isCancelled { webView.loadHTMLString(html, baseURL: origin) }
+        }
         deadline = Task {
             try? await Task.sleep(for: .seconds(15))
             if !Task.isCancelled, !isReady { fail(ErrorText(SourceError.offline)) }
         }
+    }
+
+    private func prepare(blocking: Bool) async {
+        #if !SKERRY_NO_AD_BLOCK
+        guard !Task.isCancelled, isBlockingAds != blocking else { return }
+        isBlockingAds = nil // a cancelled change is redone by the next load
+        let controller = webView.configuration.userContentController
+        if blocking { await YouTubeAdBlock.install(in: controller) } else { YouTubeAdBlock.remove(from: controller) }
+        #endif
+        if !Task.isCancelled { isBlockingAds = blocking }
     }
 
     func play() {
@@ -88,6 +112,7 @@ final class YouTubeEngine: NSObject, PlaybackEngine {
 
     func stop() {
         deadline?.cancel()
+        opening?.cancel()
         wantsToPlay = false
         isReady = false
         webView.stopLoading()

@@ -164,6 +164,7 @@ final class AppModel {
 
     private func applySettings() {
         live.set(hosts: peerTubeHosts)
+        live.set(blocksAds: settings.blockYouTubeAds)
         Theme.usesTrueBlack = settings.appearance == .black
     }
 

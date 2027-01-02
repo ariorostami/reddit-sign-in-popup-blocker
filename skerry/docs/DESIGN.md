@@ -4,11 +4,11 @@ Skerry is an original, open-source iPhone and iPad player for open video, podcas
 
 ## The constraint that shapes everything
 
-The app must be accepted by App Review. Guideline 5.2.3 forbids saving media from third-party sources (it names YouTube) without authorization, and YouTube's terms forbid ad removal, background play, audio-only play, downloads and drawing over the player. So there are two tiers:
+The app must be accepted by App Review. Guideline 5.2.3 forbids saving media from third-party sources (it names YouTube) without authorization, and YouTube's terms forbid ad removal, background play, audio-only play, downloads and drawing over the player. Skerry keeps to all of these except ad removal (rule 1). So there are two tiers:
 
 | | Native tier: PeerTube, media.ccc.de, podcasts/RSS, Internet Archive, My Files | YouTube tier |
 |---|---|---|
-| Playback | Skerry's own AVPlayer screen | Official IFrame player, unobscured, its own controls and ads |
+| Playback | Skerry's own AVPlayer screen | Official IFrame player, unobscured, with its own controls. Ads blocked unless the user switches that off |
 | Background audio, lock screen, PiP, AirPlay | Yes | No. Paused when the app leaves the screen |
 | Gestures, bullet comments over video | Yes | No. Controls and comments sit below the player |
 | Downloads | When the publisher or licence permits | Never |
@@ -18,7 +18,8 @@ The app must be accepted by App Review. Guideline 5.2.3 forbids saving media fro
 | Subscriptions, groups, feed, playlists, history, filters, backup | Yes | Yes |
 
 Rules that follow, and that code must keep:
-1. No YouTube stream URL is ever requested, extracted or played natively. No visibility spoofing, no script injected into YouTube's frame, no hidden controls.
+1. No YouTube stream URL is ever requested, extracted or played natively. No visibility spoofing, no hidden controls.
+   The one script run inside YouTube's player is the ad blocker (`App/Player/YouTubeAdBlock.swift`). The owner decided on 2 January 2027 to include it, knowing that it breaks YouTube's terms and that Apple may reject or remove the app for it. It is a visible setting, on by default, and is stated in the README, the App Store text and the review notes. `SKERRY_NO_AD_BLOCK` leaves it out of a build.
 2. A `DownloadOption` is created only with a recorded permission.
 3. Nothing is hidden or remotely switchable (guideline 2.5.19). `SKERRY_NO_YOUTUBE` is a compile-time flag that removes the YouTube tier if review ever demands it.
 4. Sensitive items are always filtered. Report and block are on every item, channel and comment (guideline 1.2).

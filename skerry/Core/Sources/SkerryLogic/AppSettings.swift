@@ -142,6 +142,10 @@ public struct AppSettings: Hashable, Codable, Sendable {
     public var deArrowEnabled = false
     public var youTubeTermsAccepted = false
 
+    // YouTube
+    /// Blocks ads inside YouTube's player. See App/Player/YouTubeAdBlock.swift.
+    public var blockYouTubeAds = true
+
     // Sources
     public var enabledSources = Set(SourceID.allCases)
     /// Nil means every instance on the app's reviewed list, including ones added later.
@@ -214,6 +218,7 @@ extension AppSettings {
         c.read(&sponsorBlockEnabled, .sponsorBlockEnabled)
         c.read(&dislikesEnabled, .dislikesEnabled)
         c.read(&deArrowEnabled, .deArrowEnabled)
+        c.read(&blockYouTubeAds, .blockYouTubeAds)
         c.read(&youTubeTermsAccepted, .youTubeTermsAccepted)
         c.read(&enabledSources, .enabledSources)
         c.read(&enabledPeerTubeHosts, .enabledPeerTubeHosts)

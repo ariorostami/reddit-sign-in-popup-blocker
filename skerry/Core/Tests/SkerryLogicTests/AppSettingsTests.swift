@@ -118,3 +118,10 @@ private let changed: AppSettings = {
     #expect(RefreshInterval.manual.seconds == nil && RefreshInterval.sixHours.seconds == 21_600)
     #expect(BackupInterval.off.seconds == nil && BackupInterval.daily.seconds == 86_400)
 }
+
+@Test func adBlockingIsOnUnlessSwitchedOffAndSurvivesExport() throws {
+    #expect(AppSettings().blockYouTubeAds)
+    var s = AppSettings(); s.blockYouTubeAds = false
+    #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)).blockYouTubeAds == false)
+    #expect(try AppSettings().importing(s.exported()).settings.blockYouTubeAds == false)
+}

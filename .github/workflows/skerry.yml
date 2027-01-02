@@ -33,6 +33,7 @@ jobs:
           - { config: Release, destination: "generic/platform=iOS" }
           # The build without YouTube has to stay possible (docs/DESIGN.md, rule 3).
           - { config: Debug, destination: "generic/platform=iOS Simulator", conditions: "DEBUG SKERRY_NO_YOUTUBE" }
+          - { config: Debug, destination: "generic/platform=iOS Simulator", conditions: "DEBUG SKERRY_NO_AD_BLOCK" }
     env: { CONDITIONS: "${{ matrix.conditions }}" }
     defaults: { run: { working-directory: skerry } }
     steps:
