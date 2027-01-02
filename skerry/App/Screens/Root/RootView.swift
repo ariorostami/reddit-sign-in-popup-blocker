@@ -17,7 +17,9 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .preferredColorScheme(colorScheme)
-        .onOpenURL { app.openLink($0, fallsBackToBrowser: false) }
+        .onOpenURL { url in
+            if url.isFileURL { app.sheet = .importFile(url) } else { app.openLink(url, fallsBackToBrowser: false) }
+        }
     }
 
     private var colorScheme: ColorScheme? {
@@ -175,6 +177,9 @@ private struct SheetView: View {
         case .report(let target): ReportSheet(target: target)
         case .youTubeTerms(let onAccept): YouTubeTermsView { app.afterSheet = onAccept }
         case .inbox(let links): InboxSheet(links: links)
+        case .importFile(let url):
+            // The system left a copy in the app's folder just for this.
+            ImportSheet(url: url).onDisappear { if url.path().contains("/Inbox/") { try? FileManager.default.removeItem(at: url) } }
         }
     }
 }

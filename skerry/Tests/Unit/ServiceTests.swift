@@ -50,6 +50,19 @@ struct LibraryTransferTests {
         _ = try await other.app.transfer.apply(preview, mode: .replace)
         #expect(try await other.app.store.subscriptions().map(\.channel.name) == ["Conf"])
     }
+
+    @MainActor
+    @Test func onlyReplacingTakesTheSettings() async throws {
+        let test = try TestApp()
+        test.app.settings.appearance = .black
+        let export = try await test.app.transfer.export(.backup)
+        let other = try TestApp()
+        let preview = try await other.app.transfer.read(export.url)
+        _ = try await other.app.transfer.apply(preview, mode: .merge)
+        #expect(other.app.settings.appearance == .system)
+        _ = try await other.app.transfer.apply(preview, mode: .replace)
+        #expect(other.app.settings.appearance == .black)
+    }
 }
 
 struct DownloadManagerTests {

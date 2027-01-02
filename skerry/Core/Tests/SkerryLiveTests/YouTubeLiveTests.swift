@@ -41,11 +41,18 @@ struct YouTubeLiveTests {
 
     @Test func sponsorBlock() async {
         await Live.check("SponsorBlock", "segments") { client in
-            // Decoding covers every video that shares the hash prefix, not only this one.
-            let found = try await SponsorBlockClient(http: client).segments(videoID: Self.famous, categories: Set(SponsorBlockCategory.allCases))
-            try need(!found.isEmpty, "no segments for a video that has had them for years")
+            // Any single video can lose its segments in a vote, so ask for several with long spoken or silent parts around the music.
+            let videos = [Self.famous, "9bZkp7q19f0", "kJQP7kiw5Fk", "OPf0YbXqDm0", "fJ9rUzIMcZQ", "RgKAFK5djSk", "JGwWNGJdvx8", "hT_nvWreIhg", "09R8_2nJtjg"]
+            var found: [SponsorBlockSegment] = [], known = 0
+            for video in videos {
+                // Decoding covers every video that shares the hash prefix, not only this one.
+                let segments = try await SponsorBlockClient(http: client).segments(videoID: video, categories: Set(SponsorBlockCategory.allCases))
+                found += segments
+                if !segments.isEmpty { known += 1 }
+            }
+            try need(!found.isEmpty, "no segments for any of \(videos.count) very popular videos")
             try need(found.contains { $0.videoDuration != nil }, "no segment says how long the video was")
-            return ((), Set(found.map(\.category.rawValue)).sorted().joined(separator: ", "))
+            return ((), "\(known) of \(videos.count) videos have segments: \(Set(found.map(\.category.rawValue)).sorted().joined(separator: ", "))")
         }
     }
 

@@ -111,6 +111,14 @@ enum DemoContent {
         return detail
     }
 
+    /// A subscription list as NewPipe writes it: two channels, and one from a site Skerry doesn't have.
+    nonisolated static let importFile = """
+        {"app_version":"0.27.7","app_version_int":1003,"subscriptions":[
+        {"service_id":0,"url":"https://www.youtube.com/channel/UCskerrydemochannel00002","name":"Kelp Forest Diaries"},
+        {"service_id":3,"url":"https://harbour.example/video-channels/net_menders","name":"Net Menders"},
+        {"service_id":1,"url":"https://soundcloud.com/demo","name":"Demo Sounds"}]}
+        """
+
     // MARK: Library
 
     static func fill(_ app: AppModel) async throws {

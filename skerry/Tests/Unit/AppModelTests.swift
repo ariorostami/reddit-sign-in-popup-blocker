@@ -104,4 +104,23 @@ struct AppModelTests {
         #expect(loader.items.map(\.ref.id) == ["1", "2"])
         #expect(!loader.hasMore)
     }
+
+    /// A list that can't be refreshed stays, and says so.
+    @Test func aFailedRefreshKeepsTheList() async {
+        @MainActor final class Connection { var isOn = true }
+        let connection = Connection()
+        let loader = PagedLoader<MediaItem, Int> { _ in
+            guard connection.isOn else { throw SourceError.offline }
+            return ([video("1")], nil)
+        }
+        await loader.load()
+        #expect(loader.isUpToDate)
+        connection.isOn = false
+        await loader.load()
+        #expect(loader.items.map(\.ref.id) == ["1"])
+        #expect(loader.refreshError != nil && !loader.isUpToDate)
+        connection.isOn = true
+        await loader.load()
+        #expect(loader.refreshError == nil && loader.isUpToDate)
+    }
 }

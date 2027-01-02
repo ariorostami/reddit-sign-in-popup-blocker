@@ -42,6 +42,16 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.ariorostami.skerry
             CFBundleURLSchemes: [skerry]
+        # "Open in Skerry" for subscription lists and backups. They are copied, read once and shown before anything is saved.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - { CFBundleTypeName: Subscription list, CFBundleTypeRole: Viewer, LSHandlerRank: Alternate, LSItemContentTypes: [org.opml.opml] }
+          - { CFBundleTypeName: Backup or settings, CFBundleTypeRole: Viewer, LSHandlerRank: Alternate, LSItemContentTypes: [public.json] }
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.opml.opml
+            UTTypeDescription: OPML list
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification: { public.filename-extension: [opml] }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     entitlements:

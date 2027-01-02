@@ -93,6 +93,22 @@ struct PlayerModelTests {
         #expect(test.youTube.calls.contains("pause"))
     }
 
+    /// Nothing may cover YouTube's player while it plays, so it waits for the sheet to close.
+    @Test func youTubeWaitsUnderASheet() async throws {
+        var settings = AppSettings()
+        settings.youTubeTermsAccepted = true
+        let test = try await playing([video("abcdefghijk", source: .youtube)], settings: settings)
+        test.youTube.onEvent?(.playing)
+        test.player.sheetCovers(true)
+        #expect(!test.player.isPlaying)
+        test.player.sheetCovers(false)
+        #expect(test.player.isPlaying)
+        test.player.pause()
+        test.player.sheetCovers(true)
+        test.player.sheetCovers(false)
+        #expect(!test.player.isPlaying, "What the user paused stays paused")
+    }
+
     @Test func triesAnotherFileBeforeGivingUp() async throws {
         let streams = ["a", "b"].enumerated().map { StreamOption(url: URL(string: "https://example.com/\($1).mp4")!, label: $1, height: 720 - $0 * 240) }
         let test = try await playing([video("1")], streams: streams)

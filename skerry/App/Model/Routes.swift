@@ -76,6 +76,8 @@ enum Sheet: Identifiable {
     case youTubeTerms(onAccept: @MainActor () -> Void)
     /// Several links arrived from the share extension at once.
     case inbox([URL])
+    /// A backup or subscription list that another app handed over.
+    case importFile(URL)
 
     var id: String {
         switch self {
@@ -85,6 +87,7 @@ enum Sheet: Identifiable {
         case .report(let target): "report " + target.id
         case .youTubeTerms: "terms"
         case .inbox: "inbox"
+        case .importFile(let url): "import " + url.path()
         }
     }
 }

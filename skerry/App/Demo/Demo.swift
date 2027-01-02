@@ -20,7 +20,7 @@ enum Demo {
         /// Native video, podcast and the YouTube screen.
         case player, audio, youTube
         case mini
-        case addToPlaylist, download, channelOptions, report
+        case addToPlaylist, download, channelOptions, report, importFile
         case onboarding, youTubeTerms
     }
 
@@ -96,6 +96,10 @@ enum Demo {
         case .download: app.sheet = .download(c.feature)
         case .channelOptions: app.sheet = .channelOptions(c.film.ref)
         case .report: app.report(.item(c.feature))
+        case .importFile:
+            let url = URL.temporaryDirectory.appending(path: "subscriptions.json")
+            try? Data(c.importFile.utf8).write(to: url)
+            app.sheet = .importFile(url)
         case .youTubeTerms: app.open(c.youTubeVideos[0])
         }
     }
