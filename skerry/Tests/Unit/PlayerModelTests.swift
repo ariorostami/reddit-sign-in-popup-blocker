@@ -71,7 +71,7 @@ struct PlayerModelTests {
 
     @Test func skipsTheUsersOwnSegment() async throws {
         var settings = AppSettings()
-        settings.skipModes[.custom] = .auto
+        settings.skipModes[.custom] = .automatic
         let item = video("1")
         let test = try await playing([item], settings: settings)
         await test.player.addSegment(start: 20, end: 30, label: "")
