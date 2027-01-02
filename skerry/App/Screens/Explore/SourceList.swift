@@ -98,7 +98,7 @@ extension View {
         return safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 content
-                Theme.hairline.frame(height: 1).accessibilityHidden(true)
+                Theme.hairline.frame(height: 1).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
             // Not under the navigation bar, where it would cover the large title.

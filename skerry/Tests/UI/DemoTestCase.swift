@@ -48,8 +48,9 @@ class DemoTestCase: XCTestCase {
         XCTAssertTrue(element.waitForNonExistence(timeout: 15), "Still there: \(element)", file: file, line: line)
     }
 
-    func expect(_ message: String, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line, until condition: @escaping @MainActor () -> Bool) {
-        XCTAssertTrue(wait(upTo: timeout, until: condition), message, file: file, line: line)
+    func expect(_ message: @autoclosure () -> String, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line, until condition: @escaping @MainActor () -> Bool) {
+        let holds = wait(upTo: timeout, until: condition)
+        XCTAssertTrue(holds, holds ? "" : message(), file: file, line: line)
     }
 
     /// True as soon as `condition` holds, false when the time is up. Fails nothing.
@@ -126,17 +127,20 @@ class DemoTestCase: XCTestCase {
         }
     }
 
-    /// Controls hide while a video plays, and can do so between two steps of a test. So this taps the middle of the picture until it is paused:
-    /// that presses the button when it is there, and brings it back when it is not.
+    /// Controls hide while a video plays, and can do so between two steps of a test. So this presses the button where it was last seen, and
+    /// without one in view taps the picture to bring it back.
     func pause() {
-        let play = element("player.playPause"), middle = expect("playerSurface").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        // A snapshot, unlike `label`, may fail without failing the test.
-        func isPaused() -> Bool { (try? play.snapshot())?.label == "Play" }
-        for _ in 0..<8 where !isPaused() {
-            middle.tap()
-            if wait(upTo: 1.5, until: isPaused) { return }
+        let play = element("player.playPause"), surface = expect("playerSurface"), window = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<12 {
+            // A snapshot, unlike `label`, may fail without failing the test.
+            guard let button = try? play.snapshot() else {
+                surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+                continue
+            }
+            if button.label == "Play" { return }
+            window.withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY)).tap()
         }
-        XCTAssertTrue(isPaused(), "It can't be paused")
+        XCTFail("It can't be paused")
     }
 
     /// Seconds on the player's clock, which reads "0:12 / 0:40".

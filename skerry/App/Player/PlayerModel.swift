@@ -808,7 +808,7 @@ final class PlayerModel {
         isFullscreen = on
         guard UIDevice.current.userInterfaceIdiom == .phone, !on || (native as? NativeEngine)?.isUpright != true else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        scene?.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscape : .portrait)) { _ in }
+        scene?.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscape : .portrait)) { @Sendable _ in }
         // Refused when the user has locked rotation; the player still fills the screen then.
     }
 

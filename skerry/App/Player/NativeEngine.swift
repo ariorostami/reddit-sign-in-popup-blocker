@@ -42,7 +42,7 @@ final class NativeEngine: NSObject, PlaybackEngine {
         if AVPictureInPictureController.isPictureInPictureSupported() {
             pip = AVPictureInPictureController(playerLayer: layerView.playerLayer)
             pip?.delegate = self
-            pipObservation = pip?.observe(\.isPictureInPicturePossible, options: [.initial]) { [weak self] _, _ in
+            pipObservation = pip?.observe(\.isPictureInPicturePossible, options: [.initial]) { @Sendable [weak self] _, _ in
                 Task { @MainActor in if let self { self.onEvent?(.pictureInPicturePossible(self.pip?.isPictureInPicturePossible ?? false)) } }
             }
         }
@@ -205,7 +205,7 @@ final class NativeEngine: NSObject, PlaybackEngine {
 
     private func observePlayer() {
         playerObservations = [
-            player.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.statusChanged() } },
+            player.observe(\.timeControlStatus) { @Sendable [weak self] _, _ in Task { @MainActor in self?.statusChanged() } },
         ]
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] time in
             let seconds = time.seconds
@@ -215,7 +215,7 @@ final class NativeEngine: NSObject, PlaybackEngine {
 
     private func observe(_ item: AVPlayerItem) {
         forgetItem()
-        itemObservation = item.observe(\.status) { [weak self] _, _ in Task { @MainActor in self?.itemStatusChanged() } }
+        itemObservation = item.observe(\.status) { @Sendable [weak self] _, _ in Task { @MainActor in self?.itemStatusChanged() } }
         let center = NotificationCenter.default
         itemTokens = [
             center.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { [weak self] _ in

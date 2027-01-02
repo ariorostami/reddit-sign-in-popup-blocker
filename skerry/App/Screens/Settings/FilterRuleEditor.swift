@@ -95,6 +95,9 @@ struct FilterRuleEditor: View {
                     Label(hides ? "Hidden" : "Shown", systemImage: hides ? "eye.slash" : "eye")
                         .labelStyle(CompactLabelStyle())
                         .foregroundStyle(hides ? Theme.alert : Theme.text)
+                        .fixedSize()
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(hides ? "Hidden" : "Shown")
                         .accessibilityIdentifier("filterEditor.result")
                 }
             }

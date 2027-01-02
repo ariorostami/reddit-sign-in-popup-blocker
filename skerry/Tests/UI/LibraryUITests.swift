@@ -50,7 +50,7 @@ final class LibraryUITests: DemoTestCase {
         let sample = expect("filterEditor.sample")
         sample.tap()
         sample.typeText("Steaming a plank")
-        expect("the example is hidden") { self.element("filterEditor.result").label == "Hidden" }
+        expect("the example is hidden, but it says '\(element("filterEditor.result").label)'") { self.element("filterEditor.result").label == "Hidden" }
         picture("filter-editor")
         tap("filterEditor.save")
         expectGone(element("screen.filterEditor"))
