@@ -80,7 +80,11 @@ final class LibraryUITests: DemoTestCase {
         launch("-SkerryScreen", "settings.backup")
         expect("screen.settings.backup", timeout: 30)
         scroll(to: element("backup.now"), in: "screen.settings.backup").tap()
-        scroll(to: element("backup.options"), in: "screen.settings.backup").tap()
+        // The last row of the page, so the new backup above it is in view too.
+        scroll(to: app.buttons["Reset all settings"], in: "screen.settings.backup")
+        expectGone(element("toast"))
+        // A touch on the spot: iOS 18 says that no menu inside a list row can be hit, and opens it all the same.
+        expect("backup.options").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         expect(app.buttons["Restore…"]).tap()
         expect("screen.import")
         picture("restore-contents")

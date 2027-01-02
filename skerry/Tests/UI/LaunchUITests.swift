@@ -4,6 +4,8 @@ import XCTest
 final class LaunchUITests: DemoTestCase {
     override func setUp() async throws { continueAfterFailure = true }
 
+    override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
+
     func testTabs() {
         launch()
         expect("screen.home", timeout: 30)
@@ -57,6 +59,20 @@ final class LaunchUITests: DemoTestCase {
         }
     }
 
+    /// A phone on its side has little height, and an iPad shows the panel beside the picture.
+    func testLandscape() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for screen in ["home", "channel", "settings.appearance", "player", "audio", "youTube"] {
+            launch("-SkerryScreen", screen)
+            expect(["youTube": "screen.youTubePlayer", "audio": "screen.player"][screen] ?? "screen.\(screen)", timeout: 30)
+            if ["player", "youTube"].contains(screen) { checkSurface() }
+            // A paused player keeps its controls in view.
+            if screen == "player" { pause() }
+            picture("landscape-\(screen)", isMoving: screen == "audio")
+            audit("landscape-\(screen)")
+        }
+    }
+
     /// A new screen only needs a name in `Demo.Screen` and here.
     func testScreens() {
         open(["search", "channel", "remotePlaylist", "playlist", "history", "downloads", "localFiles", "subscriptions", "group", "audio",
@@ -73,6 +89,7 @@ final class LaunchUITests: DemoTestCase {
         for name in screens {
             launch("-SkerryScreen", name)
             expect(others[name] ?? "screen.\(name)", timeout: 30)
+            if name == "audio" { expect("the episode plays", timeout: 30) { self.clock > 0 } }
             picture("screen-\(name)", isMoving: name == "audio")
             audit("screen-\(name)")
         }

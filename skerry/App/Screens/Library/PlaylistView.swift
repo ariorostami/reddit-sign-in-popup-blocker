@@ -290,21 +290,28 @@ private struct PlaylistHeader: View {
             .accessibilityElement(children: .combine)
             if !entries.isEmpty, !isEditing {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.s) { buttons(next) }
-                    VStack(alignment: .leading, spacing: Spacing.s) { buttons(next) }
+                    HStack(spacing: Spacing.s) { main(next); others(next) }
+                    VStack(alignment: .leading, spacing: Spacing.s) {
+                        main(next)
+                        HStack(spacing: Spacing.s) { others(next) }
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.s) { main(next); others(next) }
                 }
             }
         }
         .libraryHeaderRow()
     }
 
-    @ViewBuilder private func buttons(_ next: PlaylistEntry?) -> some View {
+    @ViewBuilder private func main(_ next: PlaylistEntry?) -> some View {
         if let next {
             Button("Resume", systemImage: "play.fill") { app.play(entries, from: next) }.buttonStyle(.primary).accessibilityIdentifier("playlist.resume")
-            Button("From the start") { app.play(entries) }.buttonStyle(.secondary).accessibilityIdentifier("playlist.play")
         } else {
             Button("Play", systemImage: "play.fill") { app.play(entries) }.buttonStyle(.primary).accessibilityIdentifier("playlist.play")
         }
+    }
+
+    @ViewBuilder private func others(_ next: PlaylistEntry?) -> some View {
+        if next != nil { Button("From the start") { app.play(entries) }.buttonStyle(.secondary).accessibilityIdentifier("playlist.play") }
         Button("Shuffle", systemImage: "shuffle") { app.play(entries, shuffled: true) }.buttonStyle(.secondary).accessibilityIdentifier("playlist.shuffle")
     }
 

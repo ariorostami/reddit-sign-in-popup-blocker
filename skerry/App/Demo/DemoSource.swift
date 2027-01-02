@@ -82,7 +82,7 @@ enum DemoYouTubePage {
         """
         <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
         <style>html,body{margin:0;height:100%;background:#10181c;color:#cfd8da;font:15px -apple-system;display:grid;place-items:center;text-align:center}</style></head>
-        <body aria-hidden="true"><div>Demo: YouTube's official player appears here<br><span id="t">0</span> s</div><script>
+        <body><div aria-hidden="true">Demo: YouTube's official player appears here<br><span id="t">0</span> s</div><script>
         const post=(e,d)=>webkit.messageHandlers.skerry.postMessage(JSON.stringify({e,d}));
         let at=\(startAt),rate=1,on=false;
         const player={playVideo(){on=true;post('state',1)},pauseVideo(){if(on){on=false;post('state',2)}},seekTo(s){at=s},

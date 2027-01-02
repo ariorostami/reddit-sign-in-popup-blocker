@@ -126,9 +126,24 @@ class DemoTestCase: XCTestCase {
         }
     }
 
+    /// Controls hide while a video plays, and can do so between two steps of a test. So this taps the middle of the picture until it is paused:
+    /// that presses the button when it is there, and brings it back when it is not.
+    func pause() {
+        let play = element("player.playPause"), middle = expect("playerSurface").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // A snapshot, unlike `label`, may fail without failing the test.
+        func isPaused() -> Bool { (try? play.snapshot())?.label == "Play" }
+        for _ in 0..<8 where !isPaused() {
+            middle.tap()
+            if wait(upTo: 1.5, until: isPaused) { return }
+        }
+        XCTAssertTrue(isPaused(), "It can't be paused")
+    }
+
     /// Seconds on the player's clock, which reads "0:12 / 0:40".
     var clock: Double {
-        let parts = app.staticTexts["player.time"].label.prefix { $0 != " " }.split(separator: ":").compactMap { Double($0) }
+        // Nothing while the controls are hidden.
+        let text = (try? app.staticTexts["player.time"].snapshot())?.label ?? ""
+        let parts = text.prefix { $0 != " " }.split(separator: ":").compactMap { Double($0) }
         return parts.reduce(0) { $0 * 60 + $1 }
     }
 }

@@ -153,17 +153,4 @@ final class PlayerUITests: DemoTestCase {
         expect(app.buttons.matching(NSPredicate(format: "identifier == 'miniPlayer' AND label CONTAINS 'Tap to continue'")).firstMatch, "the bar says that YouTube waits")
         picture("player-youtube-mini")
     }
-
-    /// Controls hide while a video plays, and can do so between two steps of a test. So this taps the middle of the picture until it is paused:
-    /// that presses the button when it is there, and brings it back when it is not.
-    private func pause() {
-        let play = element("player.playPause"), middle = expect("playerSurface").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        // A snapshot, unlike `label`, may fail without failing the test.
-        func isPaused() -> Bool { (try? play.snapshot())?.label == "Play" }
-        for _ in 0..<8 where !isPaused() {
-            middle.tap()
-            if wait(upTo: 1.5, until: isPaused) { return }
-        }
-        XCTAssertTrue(isPaused(), "It can't be paused")
-    }
 }

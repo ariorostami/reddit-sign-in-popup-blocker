@@ -19,6 +19,10 @@ struct PanelSegments: View {
         } else if !isYouTube {
             button("Mark a part to skip", identifier: "segments.add") { start(.own(nil)) }
         }
+        if player.timeSaved >= 1 {
+            Text("Skipped \(Duration.seconds(player.timeSaved.rounded()).formatted(.units(allowed: [.minutes, .seconds], width: .wide))) so far.")
+                .font(.meta).foregroundStyle(Theme.secondaryText).panelRow()
+        }
         if !isYouTube || !player.userSegments.isEmpty { own }
         if isYouTube {
             if app.settings.sponsorBlockEnabled { community } else { invitation }

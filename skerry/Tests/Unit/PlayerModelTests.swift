@@ -74,10 +74,12 @@ struct PlayerModelTests {
         settings.skipModes[.custom] = .automatic
         let item = video("1")
         let test = try await playing([item], settings: settings)
-        await test.player.addSegment(start: 20, end: 30, label: "")
+        try await test.app.store.save(UserSegment(media: item.ref, start: 20, end: 30, label: ""))
+        await test.player.reloadSegments()
         test.native.onEvent?(.time(19.5, duration: 100))
         test.native.onEvent?(.time(20.2, duration: 100))
         #expect(test.native.seeks.last == 30)
+        #expect(test.player.timeSaved > 9)
     }
 
     @Test func youTubePausesWhenMinimised() async throws {

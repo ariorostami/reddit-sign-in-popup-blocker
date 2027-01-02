@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Version, source code, licence, privacy policy, contact, and whose data and ideas Skerry builds on.
 struct AboutView: View {
+    @Environment(AppModel.self) private var app
     private static let licenseURL = Config.sourceCodeURL.appending(path: "LICENSE")
     private static let peerTubeURL = URL(string: "https://joinpeertube.org/")!
     private static let cccURL = URL(string: "https://media.ccc.de/")!
@@ -28,7 +29,14 @@ struct AboutView: View {
             SkerryScene(progress: 1).frame(height: 120).clipShape(.rect(cornerRadius: Theme.artworkRadius))
             Text("Skerry").font(.pageTitle).foregroundStyle(Theme.text).accessibilityAddTraits(.isHeader)
             Text("A player for open video, podcasts and your own files. Free, without ads, accounts or tracking.").foregroundStyle(Theme.text)
-            Text("Version \(Config.version) (\(Config.build))").font(.meta).foregroundStyle(Theme.secondaryText).textSelection(.enabled).frame(minHeight: 44)
+            Button {
+                UIPasteboard.general.string = "Skerry \(Config.version) (\(Config.build))"
+                app.show("Version copied", symbol: "doc.on.doc")
+            } label: {
+                Text("Version \(Config.version) (\(Config.build))").font(.meta).foregroundStyle(Theme.secondaryText).frame(minHeight: 44).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Copies it, for a report.")
         }
     }
 

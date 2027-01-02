@@ -110,7 +110,10 @@ extension View {
 /// Symbol and words close together. A `List` gives symbols a wide column of their own, which leaves a button in a row too little room for its words.
 struct CompactLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Spacing.s) { configuration.icon; configuration.title }
+        HStack(spacing: Spacing.s) {
+            configuration.icon.accessibilityHidden(true)
+            configuration.title
+        }
     }
 }
 

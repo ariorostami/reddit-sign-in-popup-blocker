@@ -586,13 +586,6 @@ final class PlayerModel {
     func jumpToHighlight() { if let highlight { seek(to: highlight) } }
 
     /// Marks a part of this item to skip from now on. Works in both tiers and stays on this device.
-    func addSegment(start: Double, end: Double, label: String) async {
-        guard let item, end > start else { return }
-        let segment = UserSegment(media: item.ref, start: start, end: end, label: label)
-        await app.withStore { try await $0.save(segment) }
-        await reloadSegments()
-    }
-
     func deleteSegment(_ id: UUID) async {
         await app.withStore { try await $0.deleteSegment(id) }
         await reloadSegments()
