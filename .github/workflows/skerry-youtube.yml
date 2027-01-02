@@ -4,7 +4,7 @@ name: Skerry with real YouTube
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/skerry-youtube.yml"]
+    paths: [".github/skerry-run-youtube"]
 
 permissions:
   contents: read

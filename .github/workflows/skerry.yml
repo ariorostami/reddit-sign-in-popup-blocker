@@ -1,8 +1,10 @@
 name: Skerry
 
 on:
+  workflow_dispatch:
+  # Runs only when that file changes, not on every push: the owner wants CI used only when it is really needed.
   push:
-    paths: ["skerry/**", ".github/workflows/skerry.yml"]
+    paths: [".github/skerry-run-tests"]
 
 permissions:
   contents: read
