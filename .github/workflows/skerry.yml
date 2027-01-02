@@ -1,0 +1,68 @@
+name: Skerry
+
+on:
+  push:
+    paths: ["skerry/**", ".github/workflows/skerry.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skerry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -yqq libsqlite3-dev zlib1g-dev
+      - run: swift test --package-path skerry/Core
+
+  app:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-26, device: "iPhone 17 Pro", name: iphone }
+          - { os: macos-26, device: "iPad Pro 13-inch (M5)", name: ipad }
+          - { os: macos-15, device: "iPhone 16", name: ios18 }
+    defaults: { run: { working-directory: skerry } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project and boot simulator
+        run: |
+          [ "${{ matrix.os }}" = macos-15 ] && sudo xcode-select -s /Applications/Xcode_26.3.app
+          brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
+          xcodegen generate -q
+          FILTER='iOS'; [ "${{ matrix.name }}" = ios18 ] && FILTER='iOS-18'
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg n "${{ matrix.device }}" --arg f "$FILTER" '[.devices | to_entries[] | select(.key | contains($f)) | .value[] | select(.name == $n)] | last | .udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Skerry.xcodeproj -scheme Skerry -destination "id=$UDID" -derivedDataPath dd > build.log 2>&1 \
+            || { grep -E "error:|fatal" build.log | sort -u | head -150; exit 1; }
+          grep -E "/skerry/.*warning:" build.log | sort -u | head -40 || true
+      - name: Test
+        run: |
+          set -o pipefail
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcodebuild test-without-building -project Skerry.xcodeproj -scheme Skerry -destination "id=$UDID" -derivedDataPath dd -resultBundlePath out.xcresult 2>&1 \
+            | tee test.log | grep -E "✔|✘|passed|failed|error:|Issue" | head -200
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skerry-${{ matrix.name }}
+          path: |
+            skerry/shots
+            skerry/build.log
+            skerry/test.log

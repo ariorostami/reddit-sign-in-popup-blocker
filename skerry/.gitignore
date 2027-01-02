@@ -1,0 +1,9 @@
+.build/
+build/
+dd/
+*.xcodeproj/
+*.xcresult/
+App/Info.plist
+App/Skerry.entitlements
+Share/Info.plist
+Share/SkerryShare.entitlements

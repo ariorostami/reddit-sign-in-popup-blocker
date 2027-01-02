@@ -1,0 +1,82 @@
+name: Skerry
+options:
+  bundleIdPrefix: com.ariorostami
+  deploymentTarget: { iOS: "18.0" }
+  createIntermediateGroups: true
+packages:
+  SkerryCore: { path: Core }
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Skerry:
+    type: application
+    platform: iOS
+    sources: [App]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Skerry
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.entertainment
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.ariorostami.skerry.refresh]
+        ITSAppUsesNonExemptEncryption: false
+        UIFileSharingEnabled: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ariorostami.skerry
+            CFBundleURLSchemes: [skerry]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    entitlements:
+      path: App/Skerry.entitlements
+      properties: { com.apple.security.application-groups: [group.com.ariorostami.skerry] }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ariorostami.skerry
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - package: SkerryCore
+      - target: SkerryShare
+    scheme:
+      testTargets: [SkerryTests, SkerryUITests]
+  SkerryShare:
+    type: app-extension
+    platform: iOS
+    sources: [Share]
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Skerry
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: Share/SkerryShare.entitlements
+      properties: { com.apple.security.application-groups: [group.com.ariorostami.skerry] }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.ariorostami.skerry.share } }
+  SkerryTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/Unit]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+    dependencies: [{ target: Skerry }]
+  SkerryUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/UI]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+    dependencies: [{ target: Skerry }]
