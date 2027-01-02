@@ -1,5 +1,7 @@
+import Foundation
 import SkerryModel
 import SkerrySources
+import SkerryStore
 import Synchronization
 
 /// The few settings that sources read while they work, kept where any thread can reach them. `AppModel` is the only writer.

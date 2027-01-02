@@ -285,7 +285,8 @@ final class NativeEngine: NSObject, PlaybackEngine {
     }
 }
 
-extension NativeEngine: AVPictureInPictureControllerDelegate {
+// The system calls these on the main thread, which the protocol does not say.
+extension NativeEngine: @preconcurrency AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) { onEvent?(.pictureInPicture(true)) }
     func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) { onEvent?(.pictureInPicture(false)) }
     func pictureInPictureController(_ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: any Error) { onEvent?(.pictureInPicture(false)) }
