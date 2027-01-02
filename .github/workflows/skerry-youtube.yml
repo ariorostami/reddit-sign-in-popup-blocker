@@ -1,0 +1,165 @@
+name: Skerry with real YouTube
+
+# Drives the real app, not its demo, against YouTube itself and keeps pictures. YouTube may refuse a data centre, so this is for looking, not for gating.
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/skerry-youtube.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skerry-youtube-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  youtube:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults: { run: { working-directory: skerry } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the test
+        run: |
+          cat > Tests/UI/RealYouTubeUITests.swift <<'SWIFT'
+          import XCTest
+
+          final class RealYouTubeUITests: DemoTestCase {
+              private var real: XCUIApplication!
+
+              override func setUp() async throws { continueAfterFailure = true }
+
+              private func start() {
+                  real = XCUIApplication()
+                  real.launchArguments = ["-hasOnboarded", "YES"]
+                  real.launch()
+                  XCTAssertTrue(real.buttons["Explore"].firstMatch.waitForExistence(timeout: 30))
+              }
+
+              private func any(_ id: String) -> XCUIElement { real.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+              private func shot(_ name: String) {
+                  let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                  a.name = name
+                  a.lifetime = .keepAlways
+                  add(a)
+              }
+
+              private var clockText: String { (try? real.staticTexts["player.time"].snapshot())?.label ?? "-" }
+
+              /// Everything YouTube's own page says, which shows whether an ad is on.
+              private func say(_ name: String) {
+                  let web = real.webViews.firstMatch
+                  var words: [String] = []
+                  if web.exists, let tree = try? web.snapshot() {
+                      func walk(_ e: XCUIElementSnapshot) {
+                          if !e.label.isEmpty { words.append(e.label) }
+                          e.children.forEach(walk)
+                      }
+                      walk(tree)
+                  }
+                  let error = any("errorState")
+                  let problem = error.exists ? error.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " / ") : "none"
+                  print("REAL | \(name) | clock \(clockText) | problem: \(problem) | page: \(words.joined(separator: " ; ").prefix(900))")
+              }
+
+              private func watch(_ name: String) {
+                  let player = any("screen.youTubePlayer")
+                  XCTAssertTrue(player.waitForExistence(timeout: 30), "\(name): no player screen")
+                  for second in [3, 8, 14, 22, 32] {
+                      let until = Date().addingTimeInterval(second == 3 ? 3 : 7)
+                      RunLoop.current.run(until: until)
+                      shot("\(name)-\(second)s")
+                      say("\(name) \(second)s")
+                  }
+              }
+
+              private func open(_ id: String) {
+                  real.open(URL(string: "skerry://open?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D\(id)")!)
+              }
+
+              func test1TypedLink() {
+                  start()
+                  real.buttons["Explore"].firstMatch.tap()
+                  RunLoop.current.run(until: Date().addingTimeInterval(8))
+                  shot("explore")
+                  any("explore.search").tap()
+                  let field = real.searchFields.firstMatch
+                  XCTAssertTrue(field.waitForExistence(timeout: 15))
+                  field.tap()
+                  field.typeText("https://youtu.be/aqz-KE-bpKQ")
+                  shot("typed-link")
+                  field.typeText("\n")
+                  XCTAssertTrue(any("screen.youTubeTerms").waitForExistence(timeout: 20))
+                  shot("terms")
+                  any("youTubeTerms.accept").tap()
+                  watch("bunny")
+              }
+
+              func test2AdsBlocked() {
+                  start()
+                  for (name, id) in [("mrbeast", "0e3GPea1Tyg"), ("rick", "dQw4w9WgXcQ"), ("despacito", "kJQP7kiw5Fk")] {
+                      open(id)
+                      if any("youTubeTerms.accept").waitForExistence(timeout: 6) { any("youTubeTerms.accept").tap() }
+                      watch("blocked-\(name)")
+                  }
+              }
+
+              func test3Channel() {
+                  start()
+                  real.open(URL(string: "skerry://open?url=https%3A%2F%2Fwww.youtube.com%2F%40BlenderOfficial")!)
+                  if any("youTubeTerms.accept").waitForExistence(timeout: 6) { any("youTubeTerms.accept").tap() }
+                  RunLoop.current.run(until: Date().addingTimeInterval(15))
+                  shot("channel")
+              }
+
+              func test4AdsAllowed() {
+                  start()
+                  real.buttons["Settings"].firstMatch.tap()
+                  let page = any("settings.youTube")
+                  for _ in 0..<5 where !page.isHittable { real.swipeUp() }
+                  page.tap()
+                  let blocks = any("youTube.blockAds")
+                  XCTAssertTrue(blocks.waitForExistence(timeout: 15))
+                  if blocks.value as? String == "1" { blocks.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap() }
+                  RunLoop.current.run(until: Date().addingTimeInterval(1))
+                  print("REAL | block ads is now \(blocks.value as? String ?? "?")")
+                  shot("ads-allowed-setting")
+                  for (name, id) in [("mrbeast", "0e3GPea1Tyg"), ("rick", "dQw4w9WgXcQ"), ("despacito", "kJQP7kiw5Fk")] {
+                      open(id)
+                      if any("youTubeTerms.accept").waitForExistence(timeout: 6) { any("youTubeTerms.accept").tap() }
+                      watch("allowed-\(name)")
+                  }
+              }
+          }
+          SWIFT
+      - name: Generate project and boot simulator
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen
+          xcodegen generate -q
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Skerry.xcodeproj -scheme Skerry -destination "id=$UDID" -derivedDataPath dd > build.log 2>&1 \
+            || { grep -E "error:|fatal" build.log | sort -u | head -80; exit 1; }
+      - name: Use it
+        run: |
+          set -o pipefail
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcodebuild test-without-building -project Skerry.xcodeproj -scheme Skerry -destination "id=$UDID" -derivedDataPath dd -resultBundlePath out.xcresult -only-testing:SkerryUITests/RealYouTubeUITests 2>&1 \
+            | tee test.log | grep -E "^REAL|' (passed|failed)|error:"
+      - name: Export
+        if: always()
+        run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-youtube
+          path: |
+            skerry/shots
+            skerry/build.log
+            skerry/test.log
