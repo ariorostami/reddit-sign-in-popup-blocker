@@ -164,6 +164,7 @@ struct GroupEditorView: View {
                 let group = if let id { id } else { try await store.createGroup(name: name, symbol: symbol).id }
                 let followed = Set(try await store.subscriptions().map(\.channel.ref))
                 try await store.setMembers(members.filter(followed.contains), of: group)
+                return true
             }) != nil else { return }
             app.show("“\(name)” saved", symbol: "folder")
             dismiss()

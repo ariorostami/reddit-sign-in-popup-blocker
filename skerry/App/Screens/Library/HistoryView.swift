@@ -200,7 +200,7 @@ struct HistoryView: View {
     private func remove(_ entries: [HistoryEntry]) {
         guard !entries.isEmpty else { return }
         Task {
-            guard await app.withStore({ store in for entry in entries { try await store.deleteHistory(for: entry.item.ref) } }) != nil else { return }
+            guard await app.withStore({ store -> Void in for entry in entries { try await store.deleteHistory(for: entry.item.ref) } }) != nil else { return }
             app.show(entries.count == 1 ? "Deleted from history" : "\(LibraryText.items(entries.count)) deleted from history", symbol: "trash", undo: {
                 var old = LibrarySnapshot()
                 old.media = entries.map(\.item)

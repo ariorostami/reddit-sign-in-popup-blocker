@@ -250,7 +250,7 @@ struct SubscriptionsView: View {
         if old.count == 1 { return app.unsubscribe(from: old[0].channel) }
         let members = members
         Task {
-            guard await app.withStore({ store in for one in old { try await store.unsubscribe(from: one.channel.ref) } }) != nil else { return }
+            guard await app.withStore({ store -> Void in for one in old { try await store.unsubscribe(from: one.channel.ref) } }) != nil else { return }
             app.show("No longer following \(LibraryText.channels(old.count))", symbol: "minus.circle", undo: {
                 Task {
                     await app.withStore { store in
