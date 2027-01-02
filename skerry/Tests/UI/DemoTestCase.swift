@@ -72,8 +72,11 @@ class DemoTestCase: XCTestCase {
     func scroll(to element: XCUIElement, in screen: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let area = self.element(screen)
         let from = area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7)), to = area.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25))
-        for _ in 0..<20 where !(element.exists && element.isHittable) { from.press(forDuration: 0.05, thenDragTo: to) }
-        XCTAssertTrue(element.exists && element.isHittable, "Can't scroll to \(element)", file: file, line: line)
+        // iOS 18 also calls a row hittable when its middle, where a tap lands, is still below the screen.
+        let visible = app.frame.insetBy(dx: 0, dy: 34)
+        func isInReach() -> Bool { element.exists && element.isHittable && visible.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+        for _ in 0..<20 where !isInReach() { from.press(forDuration: 0.05, thenDragTo: to) }
+        XCTAssertTrue(isInReach(), "Can't scroll to \(element)", file: file, line: line)
         return element
     }
 
