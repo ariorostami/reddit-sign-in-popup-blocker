@@ -52,6 +52,20 @@ struct AppModelTests {
         #expect(try await app.store.subscription(for: channel.ref)?.trimStart == 7)
     }
 
+    @Test func aLinkThatFailsOffersToTryAgainWhereThatHelps() throws {
+        let test = try TestApp(), app = test.app
+        var tries = 0
+        app.show(SourceError.offline) { tries += 1 }
+        #expect(app.toast?.actionTitle == "Try again")
+        app.toast?.action?()
+        #expect(tries == 1)
+        // What was removed stays removed.
+        app.show(SourceError.notFound) { tries += 1 }
+        #expect(app.toast != nil && app.toast?.action == nil)
+        app.show(SourceError.offline)
+        #expect(app.toast?.action == nil)
+    }
+
     @Test func watchedStateIsSharedWithLists() async throws {
         let test = try TestApp(), app = test.app, item = video("1")
         app.setWatched(true, [item])

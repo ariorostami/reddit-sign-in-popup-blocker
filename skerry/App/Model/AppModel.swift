@@ -330,7 +330,7 @@ final class AppModel {
                 do {
                     let detail = try await detail(ref)
                     player.play([detail.item], at: startAt, detail: detail)
-                } catch is CancellationError {} catch { show(error) }
+                } catch is CancellationError {} catch { show(error) { [self] in open(ref, startAt: startAt) } }
             }
         }
     }
@@ -445,7 +445,7 @@ final class AppModel {
                         show("No source in Skerry recognises this link", symbol: "link", actionTitle: "Open in browser") { [self] in openInBrowser(url) }
                     }
                 } catch is CancellationError {} catch {
-                    if fallsBackToBrowser { openInBrowser(url) } else { show(error) }
+                    if fallsBackToBrowser { openInBrowser(url) } else { show(error) { [self] in openLink(url, fallsBackToBrowser: false) } }
                 }
             }
         }
@@ -497,12 +497,14 @@ final class AppModel {
         present(Toast(text: text, symbol: symbol, actionTitle: actionTitle, action: action))
     }
 
-    func show(_ error: any Error) {
+    /// With `retry`, the message offers to try again where that can help: after a link there is nothing on screen to tap once more.
+    func show(_ error: any Error, retry: (@MainActor () -> Void)? = nil) {
         let text = ErrorText(error)
         if text.fix == .apiKey {
             show(text.title, symbol: text.symbol, actionTitle: "Set up") { [self] in go(to: .settings(.youTube), in: .settings) }
         } else {
-            present(Toast(text: "\(text.title). \(text.message)", symbol: text.symbol))
+            let retry = text.fix == .retry ? retry : nil
+            present(Toast(text: "\(text.title). \(text.message)", symbol: text.symbol, actionTitle: retry == nil ? nil : "Try again", action: retry))
         }
     }
 

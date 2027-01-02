@@ -217,7 +217,8 @@ final class YouTubeEngine: NSObject, PlaybackEngine {
     static func text(for failure: YouTubePlayerFailure) -> ErrorText {
         switch failure {
         case .unavailable: ErrorText(title: "This video isn't available", message: "It was removed or made private.", symbol: "questionmark.circle", fix: .none)
-        case .embeddingDisabled: ErrorText(title: "Only on YouTube", message: "The owner doesn't allow this video to play in other apps.", symbol: "play.slash", fix: .none)
+        // YouTube sends the same code when it suspects a bot and asks for a sign-in, and shows which of the two it is in its own player.
+        case .embeddingDisabled: ErrorText(title: "YouTube won't play this here", message: "The owner may not allow it in other apps, or YouTube wants you to sign in first. It can still play on YouTube.", symbol: "play.slash", fix: .none)
         case .missingIdentity: ErrorText(title: "YouTube refused the player", message: "YouTube didn't accept this app's player page (error 153).")
         case .badParameter, .html5: ErrorText(title: "YouTube couldn't play this", message: "Try again, or open it on YouTube.")
         case .other(let code): ErrorText(title: "YouTube couldn't play this", message: "YouTube reported error \(code).")

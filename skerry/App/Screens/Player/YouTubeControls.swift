@@ -23,7 +23,7 @@ struct YouTubeControls: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             // Lower than `ErrorState`, which would push the panel off a small iPhone.
             Label(failure.text.title, systemImage: failure.text.symbol).font(.sectionTitle).accessibilityAddTraits(.isHeader)
-            Text(failure.text.message).font(.subheadline).foregroundStyle(Theme.secondaryText)
+            Text(failure.text.message).font(.subheadline).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.s) { fixes(failure) }
                 VStack(alignment: .leading, spacing: Spacing.s) { fixes(failure) }
