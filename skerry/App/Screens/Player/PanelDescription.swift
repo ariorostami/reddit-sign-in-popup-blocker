@@ -42,7 +42,7 @@ struct PanelDescription: View {
         if player.detail == nil, player.isLoadingDetail {
             LoadingState(label: "Loading details")
         } else if let error = player.detailError, player.failure == nil {
-            ErrorState(error) { player.retry() }
+            ErrorState(error) { player.reloadDetail() }
         } else if words.isEmpty, item.ref.source == .youtube, !app.hasAPIKey {
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("YouTube gives descriptions, like counts and comments only to apps with an API key. You can add your own; it's free.")

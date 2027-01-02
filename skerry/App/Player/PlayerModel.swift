@@ -42,6 +42,7 @@ final class PlayerModel {
     private(set) var needsTap = false
     private(set) var isMuted = false
     private(set) var isPictureInPictureActive = false
+    private var isPictureInPicturePossible = false
 
     // MARK: Streams
 
@@ -119,13 +120,17 @@ final class PlayerModel {
     @ObservationIgnored private var triedStreams: Set<URL> = []
     @ObservationIgnored private var playedRefs: Set<MediaRef> = []
     @ObservationIgnored private var resumesOnExpand = false
+    @ObservationIgnored private var resumesAfterSheet = false
     /// A queue restored at launch, which loads on the first tap.
     @ObservationIgnored private var isDormant = false
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     init(native: any PlaybackEngine, youTube: any PlaybackEngine) {
         self.native = native; self.youTube = youTube
-        native.onEvent = { [weak self] event in if self?.tier == .native { self?.handle(event) } }
+        native.onEvent = { [weak self] event in
+            // Known before anything plays, and only told when it changes.
+            if case .pictureInPicturePossible = event { self?.handle(event) } else if self?.tier == .native { self?.handle(event) }
+        }
         youTube.onEvent = { [weak self] event in if self?.tier == .youTube { self?.handle(event) } }
     }
 
@@ -170,7 +175,7 @@ final class PlayerModel {
     var subtitle: String? { subtitles?.text(at: position, offset: subtitleOffset) }
     /// Related items without the ones the user's filters hide.
     private(set) var related: [MediaItem] = []
-    var canStartPictureInPicture: Bool { tier == .native && showsVideo && (native as? NativeEngine)?.canStartPictureInPicture == true }
+    var canStartPictureInPicture: Bool { tier == .native && showsVideo && isPictureInPicturePossible }
 
     // MARK: Starting
 
@@ -319,6 +324,14 @@ final class PlayerModel {
         } catch {
             if session == self.session, !(error is CancellationError) { detailError = ErrorText(error) }
         }
+    }
+
+    /// Asks again for the description and the rest, without touching playback.
+    func reloadDetail() {
+        guard let item, detail == nil, !isLoadingDetail else { return }
+        let session = session
+        detailError = nil
+        Task { await loadDetail(item, known: nil, session: session) }
     }
 
     /// A list often knows more than the details do. Without a key, YouTube's details have no date and only the channel's handle.
@@ -742,6 +755,17 @@ final class PlayerModel {
         }
     }
 
+    /// YouTube's picture must not be covered while it plays, so it waits while a sheet is open over the player.
+    func sheetCovers(_ isCovered: Bool) {
+        if isCovered, tier == .youTube, isPlaying {
+            resumesAfterSheet = true
+            pause()
+        } else if !isCovered, resumesAfterSheet {
+            resumesAfterSheet = false
+            if presentation == .full, tier == .youTube { play() }
+        }
+    }
+
     /// True when the mini bar should say "Tap to continue".
     var continuesInFullPlayer: Bool { tier == .youTube || item?.ref.source == .youtube }
 
@@ -785,11 +809,11 @@ final class PlayerModel {
         isBuffering = false
     }
 
-    /// Turns the screen to landscape, or back to portrait.
+    /// Turns the screen to landscape, or back to portrait. Upright videos fill the screen the way the phone is held.
     func setFullscreen(_ on: Bool) {
         guard on != isFullscreen, !on || tier == .native else { return }
         isFullscreen = on
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        guard UIDevice.current.userInterfaceIdiom == .phone, !on || (native as? NativeEngine)?.isUpright != true else { return }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscape : .portrait)) { _ in }
         // Refused when the user has locked rotation; the player still fills the screen then.
@@ -823,6 +847,7 @@ final class PlayerModel {
             needsTap = true
             isBuffering = false
         case .pictureInPicture(let on): isPictureInPictureActive = on
+        case .pictureInPicturePossible(let on): isPictureInPicturePossible = on
         case .restoreInterface: expand()
         }
     }

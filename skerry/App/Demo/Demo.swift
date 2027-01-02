@@ -37,7 +37,7 @@ enum Demo {
         let http = DemoHTTP()
         var engine: any PlaybackEngine = NativeEngine()
         #if !SKERRY_NO_YOUTUBE
-        engine = YouTubeEngine { id, start, _ in DemoYouTubePage.html(videoID: id, startAt: start) }
+        engine = YouTubeEngine(page: { id, start, _ in DemoYouTubePage.html(videoID: id, startAt: start) })
         #endif
         let app = AppModel(AppServices(
             store: try LibraryStore(path: ":memory:"), http: http,

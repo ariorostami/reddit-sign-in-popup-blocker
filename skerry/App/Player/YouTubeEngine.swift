@@ -25,6 +25,7 @@ final class YouTubeEngine: NSObject, PlaybackEngine {
     private let blocksAds: @MainActor () -> Bool
     /// What the current page was loaded with; nil before the first page.
     private var isBlockingAds: Bool?
+    private var captionLanguage: String?
 
     /// `page` is replaced in the demo, which has to work offline.
     init(blocksAds: @escaping @MainActor () -> Bool = { true }, page: @escaping Page = { try YouTubePlayerPage.html(videoID: $0, bundleID: Config.bundleID, startAt: $1, captionLanguage: $2) }) {
@@ -57,11 +58,12 @@ final class YouTubeEngine: NSObject, PlaybackEngine {
         // The player can take a new video without a new page, but it then always starts playing.
         opening?.cancel()
         let blocking = blocksAds()
-        if isReady, request.autoplay, canPlay, isBlockingAds == blocking {
+        if isReady, request.autoplay, canPlay, isBlockingAds == blocking, captionLanguage == request.captionLanguage {
             send(.load(videoID: videoID, startAt: request.startAt))
             return
         }
         isReady = false
+        captionLanguage = request.captionLanguage
         deadline?.cancel()
         let html: String, origin: URL
         do {

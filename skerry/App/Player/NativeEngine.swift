@@ -20,6 +20,7 @@ final class NativeEngine: NSObject, PlaybackEngine {
     private var pip: AVPictureInPictureController?
     private var request: PlaybackRequest?
     private var playerObservations: [NSKeyValueObservation] = []
+    private var pipObservation: NSKeyValueObservation?
     private var itemObservation: NSKeyValueObservation?
     private var itemTokens: [any NSObjectProtocol] = []
     private var sessionTokens: [any NSObjectProtocol] = []
@@ -41,6 +42,9 @@ final class NativeEngine: NSObject, PlaybackEngine {
         if AVPictureInPictureController.isPictureInPictureSupported() {
             pip = AVPictureInPictureController(playerLayer: layerView.playerLayer)
             pip?.delegate = self
+            pipObservation = pip?.observe(\.isPictureInPicturePossible, options: [.initial]) { [weak self] _, _ in
+                Task { @MainActor in if let self { self.onEvent?(.pictureInPicturePossible(self.pip?.isPictureInPicturePossible ?? false)) } }
+            }
         }
         setBackgroundBehavior(.pip)
         observePlayer()
@@ -136,7 +140,8 @@ final class NativeEngine: NSObject, PlaybackEngine {
         set { layerView.playerLayer.videoGravity = newValue ? .resizeAspectFill : .resizeAspect }
     }
 
-    var canStartPictureInPicture: Bool { pip?.isPictureInPicturePossible ?? false }
+    /// Higher than wide. False until the size is known.
+    var isUpright: Bool { (player.currentItem?.presentationSize).map { $0.height > $0.width } ?? false }
 
     /// Only ever called for a tap on the button.
     func togglePictureInPicture() {

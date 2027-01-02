@@ -239,6 +239,15 @@ final class AppModel {
         return id
     }
 
+    var hasSponsorBlockUserID: Bool { secrets.secret(Self.sponsorBlockIDName) != nil }
+
+    /// Forgets the id. The next vote or submission makes a new one, which nobody can connect with the old. False when the Keychain refused.
+    @discardableResult
+    func resetSponsorBlockUserID() -> Bool { secrets.setSecret(nil, for: Self.sponsorBlockIDName) }
+
+    /// Forgets all progress in lists that are open, after it was deleted from the library.
+    func forgetProgress() { progress = [:] }
+
     /// Runs `action` at once, or after the user agrees to YouTube's terms when `source` is YouTube and they have not yet.
     func afterTerms(for source: SourceID, _ action: @escaping @MainActor () -> Void) {
         if source == .youtube, !settings.youTubeTermsAccepted { sheet = .youTubeTerms(onAccept: action) } else { action() }

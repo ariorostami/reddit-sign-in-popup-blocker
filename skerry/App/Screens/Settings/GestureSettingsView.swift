@@ -29,7 +29,7 @@ struct GestureSettingsView: View {
     }
 
     private func sliding(_ gestures: Binding<GestureSettings>) -> some View {
-        SettingsSection("Sliding up and down") {
+        SettingsSection("Sliding up and down", note: "In full screen only.") {
             SettingToggle("Brightness on the left", isOn: gestures.brightness)
             SettingToggle("Volume on the right", isOn: gestures.volume)
         }

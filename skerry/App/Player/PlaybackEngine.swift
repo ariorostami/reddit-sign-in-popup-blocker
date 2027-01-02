@@ -30,6 +30,7 @@ enum PlaybackEvent: Equatable {
     /// The system or YouTube refused to start without a tap.
     case needsTap
     case pictureInPicture(Bool)
+    case pictureInPicturePossible(Bool)
     /// The user tapped the button that returns from Picture in Picture.
     case restoreInterface
 }

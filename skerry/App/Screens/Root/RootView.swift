@@ -160,6 +160,7 @@ private struct AppSheets: ViewModifier {
         }) { sheet in
             SheetView(sheet: sheet).tint(Theme.accent).presentationBackground(Theme.background)
         }
+        .onChange(of: app.sheet != nil) { _, isOpen in if inPlayer { player.sheetCovers(isOpen) } }
     }
 }
 

@@ -98,7 +98,7 @@ struct FeedStart: View {
         let loader = PagedLoader<Suggestion, Int>(fetch: { _ in (items: try await Self.find(in: sources, app: app), next: nil) })
         self.loader = loader
         await loader.load()
-        if case .loaded = loader.phase, !Task.isCancelled { loaded = sources }
+        if loader.isUpToDate, !Task.isCancelled { loaded = sources }
     }
 
     private static func find(in sources: [SourceID], app: AppModel) async throws -> [Suggestion] {

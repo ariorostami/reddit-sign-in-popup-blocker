@@ -31,7 +31,7 @@ final class SearchModel {
         var waiting: [Results] = []
         for source in sources {
             let query = Self.narrowed(query, for: source, capabilities[source] ?? [])
-            if let known = results[source], asked[source] == query, case .loaded = known.phase { continue }
+            if let known = results[source], asked[source] == query, known.isUpToDate { continue }
             let fetch: Results.Fetch = { token in
                 let page = try await app.source(source).search(query, page: token)
                 return (await app.visible(page.items), page.next)

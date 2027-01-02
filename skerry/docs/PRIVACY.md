@@ -25,7 +25,7 @@ If you back up your device to iCloud or a computer, iOS includes Skerry's librar
 | **Apple's podcast directory** (itunes.apple.com) | You search for a podcast, or open an Apple Podcasts link | Your search words, or the show's number, and your region's two-letter country code |
 | **Podcast and RSS publishers**, and the hosting companies they use | You open a show or episode, play or save it, or Skerry checks a show you follow | Which feed, episode, picture, chapter list or transcript is asked for. Publishers often count downloads, and some send the request through a measuring company first |
 | **Internet Archive** (archive.org) | You browse, search, open or play an item, or Skerry checks a creator or collection you follow | Your search words. Which item is asked for |
-| **YouTube** (youtube.com, its picture server ytimg.com, and the other Google addresses its player uses) | You open a video, channel, playlist or YouTube link, a list shows YouTube pictures, Skerry checks a channel you follow, or an import contains YouTube links | Which video, channel or playlist is asked for. YouTube's own player also receives what it would on a website, such as your device type and what you watch. See [YouTube](#youtube) |
+| **YouTube** (youtube.com, its picture server ytimg.com, and the other Google addresses its player uses) | You open a video, channel, playlist or YouTube link, a list shows YouTube pictures, Skerry checks a channel you follow, or you import a list with YouTube links | Which video, channel or playlist is asked for. YouTube's own player also receives what it would on a website, such as your device type and what you watch. See [YouTube](#youtube) |
 | **YouTube Data API** (googleapis.com) | Only if you enter your own API key: search, popular videos, comments and details | Your key, your search words, which video or channel is asked for, your region's country code, and Skerry's app identifier |
 | **SponsorBlock** (sponsor.ajay.app) | Only if you turn SponsorBlock on: for each YouTube video you open | The first 5 characters of a hash of the video's ID. Many videos share them, so the service can't be sure which one you opened |
 | | Only when you vote on or submit a segment | The segment, or the video's ID, its length and the segment you marked; your random SponsorBlock ID; Skerry's version. Submissions become part of SponsorBlock's public database |
@@ -57,9 +57,10 @@ Skerry uses YouTube API Services and plays YouTube videos in YouTube's embedded 
 
 - **History, searches and playback positions:** Settings > History and privacy. You can also stop Skerry from recording history or searches.
 - **Downloads, My Files and stored pictures:** in the Library, or Settings > Downloads and storage.
+- **Your SponsorBlock ID:** Settings > History and privacy, once you have one.
 - **Automatic backups:** Settings > Import, export and backup.
 - **Everything else in the library:** unfollow the channel, or delete the playlist, block or filter.
-- **All of it at once:** delete the app. iOS keeps Keychain entries when an app is deleted, so remove your API key in Skerry first. Backups of your device keep what they had until you delete them.
+- **All of it at once:** delete the app. iOS keeps Keychain entries when an app is deleted, so remove your API key and your SponsorBlock ID in Skerry first. Backups of your device keep what they had until you delete them.
 
 We hold no data about you, so there is nothing for us to look up or delete. What a service above has recorded, only that service can delete.
 

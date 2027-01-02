@@ -13,6 +13,10 @@ final class PagedLoader<Element: Identifiable & Sendable, Cursor: Sendable> wher
     private(set) var items: [Element] = []
     private(set) var phase = Phase.idle
     private(set) var isLoadingMore = false
+    /// Why the last reload failed while there were items to keep.
+    private(set) var refreshError: (any Error)?
+    /// Everything asked for so far has arrived.
+    var isUpToDate: Bool { if case .loaded = phase { refreshError == nil } else { false } }
     /// The error of a later page. The items before it stay.
     private(set) var moreError: (any Error)?
     private(set) var hasMore = false
@@ -32,6 +36,7 @@ final class PagedLoader<Element: Identifiable & Sendable, Cursor: Sendable> wher
         run += 1
         let run = run
         if items.isEmpty { phase = .loading }
+        refreshError = nil
         do {
             let page = try await pages(after: nil, known: [])
             guard run == self.run else { return }
@@ -45,7 +50,9 @@ final class PagedLoader<Element: Identifiable & Sendable, Cursor: Sendable> wher
         } catch is CancellationError {
             if run == self.run, items.isEmpty { phase = .idle }
         } catch {
-            if run == self.run { phase = .failed(error) }
+            guard run == self.run else { return }
+            // What is there stays usable, and can go on with its next page.
+            if items.isEmpty { phase = .failed(error) } else { phase = .loaded; refreshError = error }
         }
     }
 
@@ -53,7 +60,7 @@ final class PagedLoader<Element: Identifiable & Sendable, Cursor: Sendable> wher
     func reset(fetch: @escaping Fetch) {
         run += 1
         self.fetch = fetch
-        items = []; seen = []; cursor = nil; hasMore = false; moreError = nil; isLoadingMore = false
+        items = []; seen = []; cursor = nil; hasMore = false; moreError = nil; refreshError = nil; isLoadingMore = false
         phase = .idle
     }
 
@@ -114,7 +121,7 @@ struct PagedContent<Element: Identifiable & Sendable, Cursor: Sendable, Content:
     var body: some View {
         switch loader.phase {
         case .idle, .loading: if loader.items.isEmpty { LoadingState() } else { content(loader.items) }
-        case .failed(let error): if loader.items.isEmpty { centered { ErrorState(error) { Task { await loader.load() } } } } else { content(loader.items) }
+        case .failed(let error): centered { ErrorState(error) { Task { await loader.load() } } }
         case .loaded: if loader.items.isEmpty { centered { empty } } else { content(loader.items) }
         }
     }

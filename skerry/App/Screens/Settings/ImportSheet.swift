@@ -105,7 +105,7 @@ struct ImportSheet: View {
             SettingsSection(contents.title) {
                 Text(contents.isEmpty ? "There is nothing in this file that Skerry can use." : contents.message).foregroundStyle(Theme.text)
                 ForEach(contents.counts, content: count)
-                if contents.isSkerryBackup, contents.holdsSettings { Text("Your settings from that day, which replace the current ones").foregroundStyle(Theme.text) }
+                if contents.isSkerryBackup, contents.holdsSettings { Text("Your settings from that day").foregroundStyle(Theme.text) }
             }
             if contents.links > 0 { links(contents) }
             if !contents.skipped.isEmpty { skipped(contents.skipped) }
@@ -139,8 +139,8 @@ struct ImportSheet: View {
 
     private var modes: some View {
         SettingsSection("How to restore", note: mode == .merge
-            ? "Adds what is missing. Nothing in your library is removed."
-            : "Empties your library first. Files you downloaded or imported stay. Skerry saves a backup of what you have now, so that you can go back.") {
+            ? "Adds what is missing. Nothing in your library is removed, and your settings stay as they are."
+            : "Empties your library first, and takes over the settings. Files you downloaded or imported stay. Skerry saves a backup of what you have now, so that you can go back.") {
             modeRow(.merge, "Add to my library")
             modeRow(.replace, "Replace my library")
         }
@@ -254,7 +254,7 @@ struct ImportSheet: View {
                 if contents.isSkerryBackup, mode == .replace { try await transfer.backUpNow() }
                 let summary = try await transfer.apply(preview, mode: mode)
                 // The setting can come from a device that had permission.
-                if contents.holdsSettings, app.settings.notifyNewItems, await !app.feed.requestPermission() { app.settings.notifyNewItems = false }
+                if contents.holdsSettings, mode == .replace || !contents.isSkerryBackup, app.settings.notifyNewItems, await !app.feed.requestPermission() { app.settings.notifyNewItems = false }
                 phase = .done(summary, contents)
                 if summary.subscriptions > 0 { await app.feed.refreshAll() }
             } catch is CancellationError { phase = .stopped } catch { phase = .failed(ErrorText(error)) }

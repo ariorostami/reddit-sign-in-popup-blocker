@@ -58,13 +58,10 @@ private struct NativeOutputs: View {
         if player.showsVideo, AVPictureInPictureController.isPictureInPictureSupported() {
             let isActive = player.isPictureInPictureActive
             IconButton(isActive ? "Bring the picture back" : "Picture in Picture", symbol: isActive ? "pip.exit" : "pip.enter", action: player.togglePictureInPicture)
-                .disabled(!isActive && !canStart)
+                .disabled(!isActive && !player.canStartPictureInPicture)
                 .accessibilityIdentifier("player.pictureInPicture")
         }
     }
-
-    /// The system says when it is possible, but the model does not pass the news on. It changes together with these two.
-    private var canStart: Bool { (player.isPlaying || !player.isBuffering) && player.canStartPictureInPicture }
 }
 
 struct NativeTitle: View {

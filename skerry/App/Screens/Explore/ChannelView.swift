@@ -122,7 +122,7 @@ struct ChannelView: View {
             await loadInfo()
             await items
         }
-        if case .loaded = loader.phase, !Task.isCancelled { loaded = key }
+        if loader.isUpToDate, !Task.isCancelled { loaded = key }
     }
 
     private func makeLoader() -> PagedLoader<MediaItem, String> {

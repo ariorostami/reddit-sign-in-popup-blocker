@@ -41,7 +41,7 @@ struct SourceList<Header: View, Empty: View>: View {
         }
         .refreshable { [app, loader] in await app.refresh(loader) }
         .onChange(of: network.isOnline) { _, isOnline in
-            if isOnline, case .failed = loader.phase { reload() }
+            if isOnline, !loader.isUpToDate { reload() }
         }
     }
 
@@ -59,7 +59,7 @@ struct SourceList<Header: View, Empty: View>: View {
     }
 
     @ViewBuilder private var footer: some View {
-        if case .failed(let error) = loader.phase {
+        if let error = loader.refreshError {
             note(ErrorText(error).message, button: "Try again", action: reload)
         } else if !loadsByItself, loader.hasMore, loader.moreError == nil {
             note("Looked through the \(loader.items.count) newest items.", button: "Load more") { Task { await loader.loadMore() } }
@@ -111,7 +111,7 @@ extension AppModel {
     func refresh(_ loader: PagedLoader<MediaItem, String>) async {
         // In a task of its own: the spinner's task ends when the list behind it is replaced.
         await Task { await loader.load() }.value
-        if case .failed(let error) = loader.phase, !loader.items.isEmpty { show(error) }
+        if let error = loader.refreshError { show(error) }
     }
 
     /// Queues a whole list and starts it from the top, or in random order.

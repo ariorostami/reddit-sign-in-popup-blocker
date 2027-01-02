@@ -93,7 +93,7 @@ struct ExploreView: View {
         loaders[source] = loader
         await loader.load()
         // A failed list is tried again the next time it is shown.
-        if case .loaded = loader.phase, !Task.isCancelled { loaded[source] = key }
+        if loader.isUpToDate, !Task.isCancelled { loaded[source] = key }
     }
 
     private func makeLoader(_ source: SourceID) -> PagedLoader<MediaItem, String> {

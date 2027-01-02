@@ -6,12 +6,15 @@ import SwiftUI
 /// Pausing and clearing what Skerry remembers, and what each service receives.
 struct PrivacySettingsView: View {
     @Environment(AppModel.self) private var app
+    /// Made when the user first votes on or submits a segment.
+    @State private var hasSponsorBlockID = false
 
     var body: some View {
         @Bindable var app = app
         SettingsForm(.privacy) {
             watching($app.settings)
             searching($app.settings)
+            if hasSponsorBlockID { sponsorBlockID }
             SettingsSection("What Skerry receives") {
                 Text("Nothing. There is no account, no server of ours and no tracking. Your library stays on this device and in the backups you make of it, including the device's own.")
                     .foregroundStyle(Theme.text)
@@ -21,6 +24,7 @@ struct PrivacySettingsView: View {
             }
             SettingsSection { SettingLink("Privacy policy", url: Config.privacyPolicyURL) }
         }
+        .onAppear { hasSponsorBlockID = app.hasSponsorBlockUserID }
     }
 
     // MARK: On this device
@@ -45,6 +49,17 @@ struct PrivacySettingsView: View {
         }
     }
 
+    private var sponsorBlockID: some View {
+        SettingsSection("SponsorBlock ID", note: "SponsorBlock connects your votes and segments through this random ID. After deleting it you can no longer change what you sent, and the next vote makes a new one.") {
+            ConfirmButton("Delete my SponsorBlock ID", question: "Delete your SponsorBlock ID?", message: "What you sent stays public. This can't be undone.",
+                          confirm: "Delete ID") {
+                guard app.resetSponsorBlockUserID() else { app.show("This device's Keychain refused. Try again later", symbol: "exclamationmark.triangle"); return }
+                hasSponsorBlockID = false
+                app.show("SponsorBlock ID deleted", symbol: "trash")
+            }
+        }
+    }
+
     private func clearHistory() {
         Task { if await app.withStore({ try await $0.clearHistory() }) != nil { app.show("Watch history cleared", symbol: "trash") } }
     }
@@ -55,14 +70,8 @@ struct PrivacySettingsView: View {
 
     private func clearPositions() {
         Task {
-            let cleared = await app.withStore { store in
-                let refs = try await store.snapshot().positions.map(\.media)
-                try await store.clearPositions()
-                return refs
-            }
-            guard let cleared else { return }
-            // Lists that are open keep their own copy.
-            for ref in cleared { app.note(nil, for: ref) }
+            guard await app.withStore({ try await $0.clearPositions() }) != nil else { return }
+            app.forgetProgress()
             app.show("Playback positions cleared", symbol: "trash")
         }
     }

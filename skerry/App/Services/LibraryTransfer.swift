@@ -105,6 +105,7 @@ final class LibraryTransfer {
     }
 
     /// Saves what the preview showed. `mode` matters for backups only; a foreign library is always merged.
+    /// Merging adds to the library and leaves the settings alone.
     func apply(_ preview: Preview, mode: RestoreMode = .merge) async throws -> Summary {
         switch preview {
         case .settings(let result):
@@ -112,7 +113,7 @@ final class LibraryTransfer {
             return Summary()
         case .backup(let snapshot):
             try await app.store.restore(snapshot, mode: mode)
-            if let text = snapshot.settings[Self.settingsKey], let result = try? app.settings.importing(Data(text.utf8)) { app.settings = result.settings }
+            if mode == .replace, let text = snapshot.settings[Self.settingsKey], let result = try? app.settings.importing(Data(text.utf8)) { app.settings = result.settings }
             return Summary(subscriptions: snapshot.subscriptions.count, playlists: snapshot.playlists.count, history: snapshot.history.count)
         case .library(let library):
             let snapshot = Self.snapshot(from: library)
