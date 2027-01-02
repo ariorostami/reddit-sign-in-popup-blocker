@@ -20,5 +20,7 @@ let package = Package(
         .testTarget(name: "SkerryStoreTests", dependencies: ["SkerryStore"]),
         .testTarget(name: "SkerryTransferTests", dependencies: ["SkerryTransfer"]),
         .testTarget(name: "SkerryLogicTests", dependencies: ["SkerryLogic"]),
+        // Talks to the real services, and only when SKERRY_LIVE=1. See Tests/SkerryLiveTests/Live.swift.
+        .testTarget(name: "SkerryLiveTests", dependencies: ["SkerrySources"]),
     ]
 )

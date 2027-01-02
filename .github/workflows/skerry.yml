@@ -21,6 +21,39 @@ jobs:
       - run: apt-get update -qq && apt-get install -yqq libsqlite3-dev zlib1g-dev
       - run: swift test --package-path skerry/Core
 
+  # Do the real services still answer in the shape Skerry expects? They can be down, so this never fails the workflow: read its summary.
+  live:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 20
+    continue-on-error: true
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -yqq libsqlite3-dev zlib1g-dev ca-certificates
+      - name: Ask the services
+        env: { SKERRY_LIVE: "1" }
+        run: swift test --package-path skerry/Core --filter SkerryLiveTests 2>&1 | tee live.log
+      - name: Summary
+        if: always()
+        run: |
+          { grep '^LIVE |' live.log || true; } | cut -d' ' -f2- | LC_ALL=C sort > rows.txt
+          failed=$(grep -c '^| FAILED' rows.txt || true)
+          {
+            if [ -s rows.txt ]; then
+              echo "### Live services: $failed of $(wc -l < rows.txt) checks failed"
+            else
+              echo "### Live services: no check ran, see the log"
+            fi
+            echo
+            echo "| Result | Service | Check | Found |"
+            echo "|---|---|---|---|"
+            cat rows.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          grep '^| FAILED' rows.txt | while IFS='|' read -r _ _ service check found _; do
+            echo "::warning title=Live services::$service,$check:$found"
+          done || true
+
   # Fast compiler feedback, and proof that the Release configuration builds for a real device.
   compile:
     runs-on: macos-26
